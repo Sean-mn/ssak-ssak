@@ -16,7 +16,7 @@ and hands parts of the work to subagents defined in `agents/`.
 
 Skills share scripts across folders. `ssak-contrib` uses `ssak-issue`'s
 `find-issues.sh`, `verify-preflight.sh` and `common.sh`, `ssak-conflict` calls its `base-branch.sh` with
-`--local-only`, `ssak-pr` uses `ssak-issue`'s `base-branch.sh` and `ssak-contrib`'s `open-pr.sh`,
+`--local-only`, `ssak-pr` and `ssak-deslop` use `ssak-issue`'s `base-branch.sh` (`ssak-pr` also uses `ssak-contrib`'s `open-pr.sh`),
 and `ssak-issue` and `ssak-review` call `ssak-clean-up`'s `cleanup.sh`. Paths in a skill are relative to its own folder.
 
 ## Subagents
@@ -24,6 +24,7 @@ and `ssak-issue` and `ssak-review` call `ssak-clean-up`'s `cleanup.sh`. Paths in
 | Agent | Used by | Model / effort | Writes files | Job |
 | --- | --- | --- | --- | --- |
 | `ssak-worker` | ssak-issue (2+ issues) | primary / medium | yes, in its worktree | Implements one issue or a coupled group, commits, reworks on FAIL. |
+| `ssak-simplifier` | ssak-deslop (multi-file cleanup) | primary / medium | yes, in the current worktree | Applies an approved branch cleanup, runs scoped checks, and makes one local commit. |
 | `ssak-verifier` | ssak-issue, ssak-contrib | primary / high | no | Checks requirements, runs applicable test/build/lint checks, checks for extra code ([`references/lean-change.md`](../references/lean-change.md)), returns PASS or FAIL. |
 | `ssak-scout` | ssak-issue (2+ issues) | fast tier / medium | no | Maps an issue to the files and functions it would change, so coupled issues go to one worker. |
 | `ssak-reviewer` | ssak-review (2+ PRs) | primary / session | no | Reviews one PR in its worktree using the shared checklist and returns the report. Starts without CLAUDE.md. |
@@ -38,7 +39,7 @@ handle mechanical tasks. Effort controls review and verification depth.
 When an agent is not registered (e.g. in Codex), the skill reads the agent file and
 passes its instructions with the brief to a general-purpose subagent. Subagents cannot
 launch subagents, so the main agent runs every fan-out (scouts, workers, verifiers,
-refuters, security reviewers and debuggers).
+refuters, security reviewers, debuggers and simplifiers).
 
 ## Where work happens
 
@@ -49,6 +50,7 @@ refuters, security reviewers and debuggers).
 | ssak-review | `.claude/worktrees/ssak-review-<pr>`, detached at the PR head | `pr-worktree.sh` | `cleanup.sh remove review-<pr>` |
 | ssak-contrib | a clone next to the current repo (or the current repo if it already is one), branch `ssak/contrib-<n>` | `setup-fork.sh` | `/ssak-clean-up` run inside that clone |
 | ssak-conflict | the current worktree on a clean, attached branch | existing worktree | kept |
+| ssak-deslop | current worktree and branch | existing worktree | left in place |
 
 The scripts add `.claude/worktrees/` to `.git/info/exclude`, so worktrees never show in
 the main checkout's `git status`. Agents assigned a separate worktree do their
@@ -130,6 +132,12 @@ threads → status verdict and dashboard → user chooses which follow-up to sta
 CI diagnosis goes through `ssak-ci-doctor`, and review threads on the user's own PR go
 through `ssak-respond`. Each follow-up keeps its own approval steps for fixes and replies.
 Base conflicts get a read-only inspection and a suggested resolution.
+
+**ssak-deslop** works from the committed branch diff against its base. It uses
+[`references/lean-change.md`](../references/lean-change.md) to build an evidence-backed
+plan. `--report-only` ends at the plan. After the user approves, the main agent or
+`ssak-simplifier` edits only the approved changed lines, runs scoped checks, and makes
+one local commit.
 
 **ssak-respond**: `review-threads.sh` lists the unresolved review threads of the user's
 own PR → read the diff hunks for open threads and files named in review bodies
