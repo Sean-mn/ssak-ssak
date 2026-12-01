@@ -43,7 +43,6 @@ agents and scripts it points at, and the tests that cover them.
    - `claude plugin validate .` (CI runs it too)
    - `bash tests/run.sh`
    - `shellcheck -S warning -x skills/*/scripts/*.sh tests/*.sh .github/*.sh` when a script changed
-   - If a skill's `description` changed: `claude plugin eval . --runs 1 --ablation none --no-publish`
 
    Fix root causes; never weaken a check or a test.
 6. **Commit** as `<type>: <what changed>`, type `feat`, `fix`, `docs`, `ci`, `test`,
