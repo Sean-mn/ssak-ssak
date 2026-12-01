@@ -83,6 +83,10 @@ waits in the background (`herdr agent wait`) while the main pane stays free → 
 the agent's report file when it appears (`--no-wait` skips the waiting); `list`, `read`
 and `send` check on it.
 
+**ssak-digest**: `digest.sh` reads authored commits across local branches, recent
+merged and open PRs when GitHub is available, and the local worktree inventory. The
+skill groups that data into a standup digest in the user’s language.
+
 **ssak-clean-up**: `cleanup.sh scan` marks each worktree and branch SAFE or RISKY →
 user picks → `cleanup.sh remove`.
 
