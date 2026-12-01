@@ -11,7 +11,7 @@ and hands parts of the work to subagents defined in `agents/`.
 | Skill | `skills/<name>/SKILL.md` | The steps the main agent follows: parse arguments, ask, run scripts, launch subagents, report. |
 | References | `skills/<name>/references/*.md` | Templates the skill fills in: agent briefs, report and comment formats, checklists. Loaded only when a step needs them. |
 | Scripts | `skills/<name>/scripts/*.sh` | Everything that must be deterministic or must refuse unsafe input: creating worktrees, finding issues, posting reviews, pushing, cleanup. |
-| Subagents | `agents/*.md` | One job each, with `model: inherit` and fixed effort and tools in frontmatter; [`references/agent-model.md`](../references/agent-model.md) picks the model, and puts the scout on Sonnet 5.5. They report back in a fixed English format. |
+| Subagents | `agents/*.md` | One job each, with `model: inherit` and fixed effort and tools in frontmatter; [`references/agent-model.md`](../references/agent-model.md) defines model selection. They report back in a fixed English format. |
 | Manifests | `.claude-plugin/`, `.codex-plugin/`, `.antigravity-plugin/`, `.agents/plugins/` | Plugin and marketplace metadata. Claude Code finds `agents/` and `skills/` on its own; Codex reads `skills` from its manifest; Antigravity finds `skills/` and `agents/` at the plugin root from `.antigravity-plugin/plugin.json`. |
 
 Skills share scripts across folders. `ssak-contrib` uses `ssak-issue`'s
@@ -22,12 +22,16 @@ Skills share scripts across folders. `ssak-contrib` uses `ssak-issue`'s
 
 | Agent | Used by | Model / effort | Writes files | Job |
 | --- | --- | --- | --- | --- |
-| `ssak-worker` | ssak-issue (2+ issues) | inherit / medium | yes, in its worktree | Implements one issue or a coupled group, commits, reworks on FAIL. |
-| `ssak-verifier` | ssak-issue, ssak-contrib | inherit / high | no | Checks requirements, runs applicable test/build/lint checks, checks for extra code ([`references/lean-change.md`](../references/lean-change.md)), returns PASS or FAIL. |
-| `ssak-scout` | ssak-issue (2+ issues) | Sonnet 5.5, passed by the skill / medium | no | Maps an issue to the files and functions it would change, so coupled issues go to one worker. |
-| `ssak-reviewer` | ssak-review (2+ PRs) | inherit / session | no | Reviews one PR in its worktree using the shared checklist and returns the report. Starts without CLAUDE.md. |
-| `ssak-refuter` | ssak-review at `xhigh` | inherit / medium | no | Tries to disprove up to four related Critical or High findings. Starts without CLAUDE.md. |
-| `ssak-security-reviewer` | ssak-review with `--security` or at `xhigh` on high-risk PRs | inherit / high | no | Checks the selected diff and directly affected code for security regressions. Starts without CLAUDE.md. |
+| `ssak-worker` | ssak-issue (2+ issues) | primary / medium | yes, in its worktree | Implements one issue or a coupled group, commits, reworks on FAIL. |
+| `ssak-verifier` | ssak-issue, ssak-contrib | primary / high | no | Checks requirements, runs applicable test/build/lint checks, checks for extra code ([`references/lean-change.md`](../references/lean-change.md)), returns PASS or FAIL. |
+| `ssak-scout` | ssak-issue (2+ issues) | fast tier / medium | no | Maps an issue to the files and functions it would change, so coupled issues go to one worker. |
+| `ssak-reviewer` | ssak-review (2+ PRs) | primary / session | no | Reviews one PR in its worktree using the shared checklist and returns the report. Starts without CLAUDE.md. |
+| `ssak-refuter` | ssak-review at `xhigh` | primary / medium | no | Tries to disprove up to four related Critical or High findings. Starts without CLAUDE.md. |
+| `ssak-security-reviewer` | ssak-review with `--security` or at `xhigh` on high-risk PRs | primary / high | no | Checks the selected diff and directly affected code for security regressions. Starts without CLAUDE.md. |
+
+The shared [agent model policy](../references/agent-model.md) keeps code writing and judgment
+on the primary model. In user-requested fast or low-cost mode, the fast tier can also
+handle mechanical tasks. Effort controls review and verification depth.
 
 When an agent is not registered (e.g. in Codex), the skill reads the agent file and
 passes its instructions with the brief to a general-purpose subagent. Subagents cannot
@@ -114,7 +118,8 @@ through `ssak-respond`. Each follow-up keeps its own approval steps for fixes an
 Base conflicts get a read-only inspection and a suggested resolution.
 
 **ssak-respond**: `review-threads.sh` lists the unresolved review threads of the user's
-own PR → sort each into fix, already fixed, answer, decline or ask → plan, user
+own PR → read the diff hunks for open threads and files named in review bodies
+→ sort each into fix, already fixed, answer, decline or ask → plan, user
 confirms → fixes as local commits on the PR branch (never pushed) → reply drafts, user
 pushes and confirms → `post-replies.sh` posts one reply per thread.
 

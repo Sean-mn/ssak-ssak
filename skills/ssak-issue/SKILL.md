@@ -57,7 +57,7 @@ Name each issue's branch by the repo's own convention:
 Commit by the repo's own format too: a rule in the files above or a commitlint config, otherwise the pattern of `git log --oneline -20 <base>` (type and scope, a trailing `(#<num>)` or not). If no clear pattern shows up, use `<type>: <summary> (#<num>)`.
 
 ## Agent model and worker effort
-The worker, the verifier, every Herdr pane and every headless worker run on the model from `../../references/agent-model.md`: the session model, or Opus 5.5 when the session model is above Opus and the user did not pick it. The scout runs on Sonnet 5.5, as "The scout" there says. Ask that question with the plan (see "Plan"), before the first worker or verifier starts.
+Use `../../references/agent-model.md` to select the primary model for workers (including Herdr and headless workers) and verifiers. Ask any required model question with the plan (see "Plan"), before the first worker or verifier starts.
 
 With `--herdr` or `--headless` and no effort given, pick each group's effort from what you read:
 
@@ -133,7 +133,7 @@ Copy this checklist into your reply and tick it as you go:
 ```
 
 1. Read every issue with `gh issue view <num> --comments` and check its "Dependencies", pick each branch name (see "Branch names"), then run `bash <skill dir>/scripts/make-worktrees.sh <num>:<branch>...`. The first output line is `base <ref>`, followed by one `issue <num> <branch> <worktree path>` line per issue.
-2. For each issue whose text does not already name the files or functions it changes, launch an `ssak-scout` subagent (`../../agents/ssak-scout.md`) on Sonnet 5.5 (pass `sonnet` as the model; see "The scout" in `../../references/agent-model.md`) with the "Scout brief", all in parallel. Skip this step when every issue names them.
+2. For each issue whose text does not already name the files or functions it changes, launch an `ssak-scout` subagent (`../../agents/ssak-scout.md`) using the fast tier from `../../references/agent-model.md` with the "Scout brief", all in parallel. Skip this step when every issue names them.
 3. Group coupled issues, using the dependencies and the scout maps: one depends on another (see "Dependencies"), needs another's change, or they would change the same files or functions. Separate workers on coupled issues design the same code twice and conflict on merge. Every other issue is a group of its own. With `--herdr` or `--headless` and no effort given, pick each group's effort (see "Agent model and worker effort"). Then show the plan with the coupled groups, the agent model (and each group's effort, with `--herdr` or `--headless`), and wait for the yes (see "Plan").
 4. Collect the repo context as in "Verification context". Launch one `ssak-worker` subagent (`../../agents/ssak-worker.md`) per group, all in parallel. A single issue gets the "Worker brief" from `references/templates.md`; a coupled group gets the "Coupled worker brief", and that worker does its issues in order: each issue after the ones it depends on, otherwise by issue number. Include each issue's scout map when there is one. The script already created the worktrees, so do not use the subagent tool's workspace isolation option. With `--herdr`, see "Herdr workers" instead; with `--headless`, "Headless workers".
    - When a later issue needs an earlier one's change, its branch is stacked on the earlier branch, and from here on its `<base>` is the earlier branch.
