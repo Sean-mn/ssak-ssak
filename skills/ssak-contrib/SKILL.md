@@ -13,6 +13,7 @@ Paths below are relative to this skill's base directory (shown when the skill lo
 - `scripts/guidelines.sh <owner/repo>`: prints the repo's contribution rule files from GitHub, without cloning.
 - `scripts/issue-status.sh <owner/repo> <issue#>`: prints state, assignees, labels, linked PRs (closing keyword, Development sidebar link, mentions), PRs linked in comments, claim-like comments and the last 10 comments.
 - `../ssak-issue/scripts/find-issues.sh <owner/repo> --beginner`: lists open beginner-labeled issues grouped as FREE, CLAIMED, NOT READY and TAKEN. Both scripts source `../ssak-issue/scripts/common.sh`.
+- `../ssak-issue/scripts/verify-preflight.sh <worktree> <base> [expected-head]`: reports the head, base merge status, diff counts, added debug leftovers and root support-floor files. Refuses an unexpected head (exit 2).
 - `scripts/setup-fork.sh <owner/repo> <issue#> [base-branch]`: forks if needed, clones or reuses a clone, and creates `ssak/contrib-<issue#>`. Prints `fork`, `push-remote`, `base`, `path`, `branch` lines. Exit 3 means the clone has uncommitted changes.
 - `scripts/open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file>`: pushes the branch to the fork and opens a draft PR, the only way this skill pushes or opens PRs. When you already have an open PR from the branch, it pushes to it and prints its URL instead. Refuses (exit 2) to push to upstream, never force-pushes, prints the PR URL.
 - `references/rules-checklist.md`: which rules to extract and when to stop.
@@ -30,7 +31,7 @@ Copy this into your reply and tick it as you go:
 - [ ] 1. Rules and issue status; stop if AI is banned or the issue is taken
 - [ ] 2. Pre-flight summary; wait for yes
 - [ ] 3. setup-fork.sh
-- [ ] 4. Implement with the repo's own commands
+- [ ] 4. Implement and run scoped checks
 - [ ] 5. Verify; on FAIL fix and back to 5, at most 2 reworks
 - [ ] 6. PR draft; wait for yes; open-pr.sh
 - [ ] 7. Final report
@@ -54,20 +55,21 @@ Copy this into your reply and tick it as you go:
 3. If the AI policy bans AI-generated contributions, or a stop condition holds, report why with the evidence and stop. Do not fork.
 
 ## 2. Pre-flight confirmation
-Show the "Pre-flight summary" from `references/templates.md` and ask the user whether to proceed. Forking creates a public repo on the user's account, and step 4 runs that repo's commands on this machine, so the summary names them and you do not continue without a yes. If the user must do something first (sign a CLA, comment to claim the issue), say so; never do it for them.
+Show the "Pre-flight summary" from `references/templates.md` and ask the user whether to proceed. Forking creates a public repo on the user's account. Name the install and scoped checks step 4 may run and the full verification commands step 5 may run on this machine. Wait for a yes. If the user must do something first (sign a CLA, comment to claim the issue), say so. Leave that action to the user.
 
 ## 3. Set up the fork and branch
 Run `setup-fork.sh <owner/repo> <issue#> [base-branch]`, passing the target branch when the rules name one. On exit 3, ask the user how to handle the uncommitted changes in that clone. Do all later work inside the printed `path`.
 
 ## 4. Implement
-- Install dependencies and run the commands the rules give, not guessed ones: the ones the pre-flight summary named. Ask before any other, and before one that does more than install, build, test or lint, as in `../../references/untrusted-content.md`.
+- Run the approved scoped checks for what you changed, such as lint for changed files, tests for affected modules or a scoped build when the change could break it. Install dependencies from the lockfile only if a scoped check needs them. Leave the repo's full test, build and lint commands to step 5, which runs them once on the committed branch when needed. Ask before running any command the user has yet to approve, as in `../../references/untrusted-content.md`.
 - Change only what the issue needs. No drive-by refactors, reformatting or dependency bumps, and no extra code as in `../../references/lean-change.md`: search the repo for an existing helper or dependency before adding one, and add no compatibility code below the repo's declared support floor.
 - Add tests, docs and changelog or changeset entries the rules ask for. Tests use the kinds the repo already has (framework, folders, unit vs integration vs e2e), unless the issue asks for another kind.
+- Keep the Dev commands and their sources from the pre-flight summary. Record the base's support floors (`file:line`) and existing test kinds, frameworks and folders as you read the code. Reuse this context for every verification. Use `none` for a field with no declaration and `unknown` when you could not determine it.
 - Commit in the repo's commit format. Use `git commit -s` when DCO is required. Add the AI disclosure in commits only if the policy asks for it there.
 
 ## 5. Verify
-1. Launch `ssak-verifier` with the "Verifier brief" from `references/templates.md`.
-2. On FAIL, fix the reasons yourself with new commits (no amend) and verify again with a fresh verifier.
+1. Launch `ssak-verifier` with the "Verifier brief" from `references/templates.md`. Include the cached Dev commands and approval, the absolute path to `../ssak-issue/scripts/verify-preflight.sh`, and the expected head from `git -C "<clone path>" rev-parse HEAD`. For non-runtime changes the verifier skips the full suite, build and dependency installation.
+2. On FAIL, fix the reasons yourself with new commits (no amend) and launch a fresh verifier. Include the previous PASS checklist items with their evidence, the previous FAIL reasons and the range from the last verifier's Head to the new expected head. Use full verification if the last report did not establish a verified head or checklist. The verifier runs targeted checks when they can cover the fix and detect regressions.
 3. At most 2 reworks. If the third verification still fails, skip the PR and go to the final report with the FAIL reasons.
 
 ## 6. PR draft and confirmation

@@ -43,6 +43,81 @@ wt="$root/.claude/worktrees"
 echo "# base-branch.sh"
 check "default branch" "origin/main" "$(bash "$skills/ssak-issue/scripts/base-branch.sh")"
 
+echo "# verify-preflight.sh"
+preflight="$skills/ssak-issue/scripts/verify-preflight.sh"
+preflight_repo="$tmp/preflight-base"
+preflight_tree="$tmp/a (x86) 문서/preflight worktree"
+git clone -q "$tmp/origin.git" "$preflight_repo" &&
+  printf '%s\n' 'console.log("existing");' 'const value = 0;' 'debugger;' > "$preflight_repo/shared file.js" &&
+  git -C "$preflight_repo" add . &&
+  git -C "$preflight_repo" commit -qm base &&
+  git -C "$preflight_repo" push -q origin HEAD:refs/heads/preflight-base 2>/dev/null &&
+  git -C "$preflight_repo" branch feat/stacked-base &&
+  git -C "$preflight_repo" worktree add -qb preflight-change "$preflight_tree" || exit 1
+preflight_head=$(git -C "$preflight_tree" rev-parse HEAD)
+check "preflight passes with a local stacked base" "head $preflight_head
+merge-conflict none
+diff-stat files=0 insertions=0 deletions=0
+debug-leftovers none
+support-floor-files none
+0" "$(bash "$preflight" "$preflight_tree" feat/stacked-base "$preflight_head"; echo "$?")"
+check "preflight refuses a mismatched head" "head $preflight_head
+2" "$(bash "$preflight" "$preflight_tree" origin/preflight-base bad-head 2>/dev/null; echo "$?")"
+preflight_git=$(command -v git)
+mkdir "$tmp/preflight-bin"
+cat > "$tmp/preflight-bin/git" <<'EOF'
+#!/bin/sh
+for arg do
+  [ "$arg" != --write-tree ] || exit 129
+done
+exec "$PREFLIGHT_GIT" "$@"
+EOF
+chmod +x "$tmp/preflight-bin/git"
+check "preflight skips conflict detection on older Git" "merge-conflict skipped:merge-tree-unsupported
+diff-stat files=0 insertions=0 deletions=0" \
+  "$(PREFLIGHT_GIT="$preflight_git" PATH="$tmp/preflight-bin:$PATH" \
+     bash "$preflight" "$preflight_tree" feat/stacked-base | grep -E '^(merge-conflict|diff-stat) ')"
+
+cat > "$preflight_tree/shared file.js" <<'EOF'
+console.log("existing");
+const value = 1;
+console.log(value);
+debugger;
+// TODO: remove this
+// TODO(owner/repo#12): keep this
+// TODO: see https://github.com/owner/repo/issues/12
+// TODO(PROJ-42): keep this
+// FIXME: remove this
+pdb.set_trace()
+println!("debug");
+if (trace) debugger;
+EOF
+printf '{}\n' > "$preflight_tree/package.json"
+printf '22\n' > "$preflight_tree/.nvmrc"
+git -C "$preflight_tree" add . && git -C "$preflight_tree" commit -qm change || exit 1
+printf 'untracked\n' > "$preflight_tree/pyproject.toml"
+printf 'local edit\n' >> "$preflight_tree/shared file.js"
+printf '%s\n' 'console.log("existing");' 'const value = 2;' 'debugger;' > "$preflight_repo/shared file.js"
+git -C "$preflight_repo" commit -qam 'update base' &&
+  git -C "$preflight_repo" push -q "$tmp/origin.git" HEAD:refs/heads/preflight-base 2>/dev/null || exit 1
+preflight_head=$(git -C "$preflight_tree" rev-parse HEAD)
+out=$(bash "$preflight" "$preflight_tree" origin/preflight-base)
+check "preflight finds a conflict after fetching the remote base" "merge-conflict conflict:shared file.js" \
+  "$(grep '^merge-conflict ' <<<"$out")"
+check "preflight reports committed changes and root support files" "head $preflight_head
+diff-stat files=3 insertions=12 deletions=1
+support-floor-files .nvmrc package.json" "$(grep -E '^(head|diff-stat|support-floor-files) ' <<<"$out")"
+check "preflight reports debug leftovers on added lines only" 'debug-leftovers shared file.js:3 console.log(value);
+debug-leftovers shared file.js:5 // TODO: remove this
+debug-leftovers shared file.js:9 // FIXME: remove this
+debug-leftovers shared file.js:10 pdb.set_trace()
+debug-leftovers shared file.js:11 println!("debug");
+debug-leftovers shared file.js:12 if (trace) debugger;' "$(grep '^debug-leftovers ' <<<"$out")"
+git -C "$preflight_repo" remote set-url origin "$tmp/missing-origin.git"
+check "preflight uses the cached diff if the fetch fails" "merge-conflict skipped:fetch-failed
+diff-stat files=3 insertions=12 deletions=1" \
+  "$(bash "$preflight" "$preflight_tree" refs/remotes/origin/preflight-base | grep -E '^(merge-conflict|diff-stat) ')"
+
 echo "# make-worktrees.sh"
 out=$(bash "$skills/ssak-issue/scripts/make-worktrees.sh" 3 2 3 2>&1)
 check "sorted, deduped" "base origin/main
