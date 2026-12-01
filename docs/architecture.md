@@ -16,8 +16,8 @@ and hands parts of the work to subagents defined in `agents/`.
 
 Skills share scripts across folders. `ssak-contrib` uses `ssak-issue`'s
 `find-issues.sh`, `verify-preflight.sh` and `common.sh`, `ssak-conflict` calls its `base-branch.sh` with
-`--local-only`, and `ssak-issue` and `ssak-review` call
-`ssak-clean-up`'s `cleanup.sh`. Paths in a skill are relative to its own folder.
+`--local-only`, `ssak-pr` uses `ssak-issue`'s `base-branch.sh` and `ssak-contrib`'s `open-pr.sh`,
+and `ssak-issue` and `ssak-review` call `ssak-clean-up`'s `cleanup.sh`. Paths in a skill are relative to its own folder.
 
 ## Subagents
 
@@ -45,13 +45,14 @@ refuters, security reviewers and debuggers).
 | Skill | Location | Created by | Removed by |
 | --- | --- | --- | --- |
 | ssak-issue | `.claude/worktrees/ssak-issue-<n>` on the repo's branch convention (default `ssak/issue-<n>`) | `make-worktrees.sh` | `cleanup.sh remove --keep-branch issue-<n>` |
+| ssak-pr | Current worktree and existing local branches | | |
 | ssak-review | `.claude/worktrees/ssak-review-<pr>`, detached at the PR head | `pr-worktree.sh` | `cleanup.sh remove review-<pr>` |
 | ssak-contrib | a clone next to the current repo (or the current repo if it already is one), branch `ssak/contrib-<n>` | `setup-fork.sh` | `/ssak-clean-up` run inside that clone |
 | ssak-conflict | the current worktree on a clean, attached branch | existing worktree | kept |
 
 The scripts add `.claude/worktrees/` to `.git/info/exclude`, so worktrees never show in
-the main checkout's `git status`. Agents work only inside their worktree and never
-touch the main checkout.
+the main checkout's `git status`. Agents assigned a separate worktree do their
+work there.
 
 ## Flows
 
@@ -70,6 +71,12 @@ work itself, after the same plan and yes, and still runs a verifier. With `--her
 in Herdr instead of subagents; with `--headless`, as background `claude -p` sessions that
 follow the calling session's permissions. Verifiers stay subagents either way. The
 worker (or the main agent with one issue) runs checks scoped to the files or modules it touched.
+
+**ssak-pr** runs on existing commits. It checks the checkout and base, validates
+the ancestry of each branch in a stack and gathers the changes and verification
+evidence for each PR. The user approves the complete drafts. The skill rechecks
+the approved commits, then calls `open-pr.sh --new-only` bottom-up and reports
+the URLs.
 
 **ssak-review**: `pr-worktree.sh` → for a PR from someone else's fork, ask before
 running its code (read only otherwise) → `prior-review.sh` for what was already posted →
@@ -164,10 +171,11 @@ them:
   scan time. The scan uses temporary Git objects and skips fetching. The backup
   creates a local ref under `refs/ssak/conflict-backup/`. The resolution check
   finds unmerged index entries and markers in staged and working-tree files.
-- `open-pr.sh` pushes `ssak/contrib-<n>` only to the fork, and an issue or release branch only to
-  the repo itself and never as its base or default branch. It never force-pushes and
-  always opens a draft. Run again, it pushes to the user's open PR from that branch
-  instead of opening a second one, and refuses when the open PR is someone else's.
+- `open-pr.sh` checks the effective push URL and accepts exactly one for the target
+  GitHub repository. `ssak-contrib` uses a verified fork for contributions to another
+  owner's repo. The script refuses base and default branches and always creates
+  draft PRs with regular pushes. By default it reuses a user's own open PR. With
+  `--new-only`, it requires a same-repo head and refuses any open PR from that head.
 - `cleanup.sh` re-checks every id before removing it and skips RISKY items unless
   `--force`.
 - `make-worktrees.sh` is the only way ssak-issue creates worktrees, so branch names

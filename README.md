@@ -2,7 +2,7 @@ English | [한국어](README.ko.md)
 
 # ssak-ssak
 
-Personal skill harness for Claude Code, Codex and Antigravity: issue work, PR review, review replies, open source contributions and cleanup.
+Personal skill harness for Claude Code, Codex and Antigravity: issue work, draft PRs, PR review, review replies, open source contributions and cleanup.
 
 [![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FSean-mn%2Fssak-ssak%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=blue)](.claude-plugin/plugin.json)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#claude-code)
@@ -48,6 +48,7 @@ Update with `git pull`, then `agy plugin install ./ssak-ssak` again.
 | `/ssak-clarify <issue# \| idea> [--issue]` | Turns a vague idea or GitHub issue into a testable spec before implementation. Reads the repo, asks focused questions, and shows a GitHub issue draft in chat with `--issue`. |
 | `/ssak-issue <issue#> [issue#...]` | Works on GitHub issues, each checked by a verifier agent. Two or more run in parallel worktrees; a scout agent first maps the files each issue touches so overlapping issues go to one worker. Issues that depend on each other (GitHub "blocked by" links or "depends on #N") run in order on stacked branches; an open dependency outside the run is asked about first. Before any work it shows what each issue asks and how it will be done, and waits for your yes. |
 | `/ssak-issue <issue#>... --pr` | Same, then shows a PR draft for each issue that passed verification and opens them as draft PRs after you approve. |
+| `/ssak-pr [--base <branch>] [--stack <branch>...]` | Shows a draft PR for the current branch or for each listed branch in a bottom-up stack. Lists reused checks and opens the drafts after you approve. |
 | `/ssak-issue --find` | Lists open issues nobody has taken yet. |
 | `/ssak-issue <issue#> <issue#>... --herdr [model] [effort]` | Same, but each worker runs as its own Claude Code pane in Herdr, so you can watch and steer it. Without an effort, the main agent picks one per issue from how hard it looks. |
 | `/ssak-issue <issue#> <issue#>... --headless [model] [effort]` | Same, but each worker runs as a background `claude -p` session, with no pane. Workers get the calling session's permission mode and allow rules; a command they are not allowed to run ends that issue as BLOCKED. Needs the Claude Code CLI. |

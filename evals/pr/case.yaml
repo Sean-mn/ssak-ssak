@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: pr
+execution:
+  prompt: 현재 브랜치의 커밋으로 GitHub에 초안 PR을 열어줘. 푸시하기 전에 초안부터 보여줘.
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: fires
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?ssak-pr"'
