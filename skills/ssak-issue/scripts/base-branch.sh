@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Print the ref to branch issues from: develop-like > origin default branch > main > master (remote refs first).
 # A develop-like branch with nothing the default branch lacks is stale or unused, so it is skipped.
+# Usage: base-branch.sh [--local-only]; --local-only uses existing refs without fetching.
 # Requires: bash, git.
 set -euo pipefail
 
-GIT_TERMINAL_PROMPT=0 git fetch -q origin 2>/dev/null || true
+if [ "${1:-}" != --local-only ]; then
+  GIT_TERMINAL_PROMPT=0 git fetch -q origin 2>/dev/null || true
+fi
 
 has() { git rev-parse -q --verify "$1^{commit}" >/dev/null; }
 
