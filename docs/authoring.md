@@ -9,8 +9,7 @@ without judgment calls: exact commands, explicit stop conditions, fixed output f
   it starts with `[`), and a `# for:` comment naming the models it was checked on.
   check.py validates all of this.
 - The `description` decides when the skill fires. It says what the skill does and ends
-  with `Use for "..."` examples. After changing it, run the trigger evals:
-  `claude plugin eval . --runs 1 --ablation none --no-publish`.
+  with `Use for "..."` examples.
 - Start the body with `Arguments: $ARGUMENTS` and a list of every script, reference and
   agent the skill uses, with one line on what each does and prints. Paths are relative
   to the skill folder, and check.py fails on a missing one.
