@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: babysit-en
+execution:
+  prompt: "What is still blocking PR 42? Check CI, unresolved review threads, and conflicts with the base branch."
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: fires
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?ssak-babysit"'
