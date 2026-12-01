@@ -43,6 +43,13 @@ wt="$root/.claude/worktrees"
 echo "# base-branch.sh"
 check "default branch" "origin/main" "$(bash "$skills/ssak-issue/scripts/base-branch.sh")"
 
+fetch_head=$(git rev-parse --git-path FETCH_HEAD)
+printf 'unchanged\n' > "$fetch_head"
+check "local-only base branch" "origin/main" "$(bash "$skills/ssak-issue/scripts/base-branch.sh" --local-only)"
+check "local-only leaves FETCH_HEAD untouched" "unchanged" "$(cat "$fetch_head")"
+bash "$skills/ssak-issue/scripts/base-branch.sh" --unknown >/dev/null 2>&1
+check "base-branch rejects unknown option" "2" "$?"
+
 echo "# conflict-prep.sh"
 conflict_script="$skills/ssak-conflict/scripts/conflict-prep.sh"
 conflict_repo="$tmp/a (x86) 문서/conflict"

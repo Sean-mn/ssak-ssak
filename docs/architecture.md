@@ -26,7 +26,7 @@ and `ssak-issue` and `ssak-review` call `ssak-clean-up`'s `cleanup.sh`. Paths in
 | `ssak-worker` | ssak-issue (2+ issues) | primary / medium | yes, in its worktree | Implements one issue or a coupled group, commits, reworks on FAIL. |
 | `ssak-simplifier` | ssak-deslop (multi-file cleanup) | primary / medium | yes, in the current worktree | Applies an approved branch cleanup, runs scoped checks, and makes one local commit. |
 | `ssak-verifier` | ssak-issue, ssak-contrib | primary / high | no | Checks requirements, runs applicable test/build/lint checks, checks for extra code ([`references/lean-change.md`](../references/lean-change.md)), returns PASS or FAIL. |
-| `ssak-scout` | ssak-issue (2+ issues) | fast tier / medium | no | Maps an issue to the files and functions it would change, so coupled issues go to one worker. |
+| `ssak-scout` | ssak-issue (2+ issues), ssak-impact (optional for 3+ independent surfaces) | fast tier / medium | no | Maps an issue to the code it would change or traces dependents of one public surface. |
 | `ssak-reviewer` | ssak-review (2+ PRs) | primary / session | no | Reviews one PR in its worktree using the shared checklist and returns the report. Starts without CLAUDE.md. |
 | `ssak-refuter` | ssak-review at `xhigh` | primary / medium | no | Tries to disprove up to four related Critical or High findings. Starts without CLAUDE.md. |
 | `ssak-security-reviewer` | ssak-review with `--security` or at `xhigh` on high-risk PRs | primary / high | no | Checks the selected diff and directly affected code for security regressions. Starts without CLAUDE.md. |
@@ -96,6 +96,12 @@ Use the full PR diff with `--full` or when the comparison cannot be made. The
 effort. At `xhigh`, changed authentication, permissions, payments, migrations or
 schemas, secrets or environment configuration, CI workflows and external input
 parsers trigger it automatically.
+
+**ssak-impact**: resolve paths or symbols in the current worktree, or compare the branch
+against a base with a three-dot diff. The default base uses existing refs through
+`base-branch.sh --local-only`. Trace consumers outside the edit or diff → report a
+Blast Radius Matrix with Certain, Likely and Unlikely dependents → with
+`--run-checks` or user approval, run read-only checks for Certain and Likely dependents.
 
 **ssak-contrib**: `guidelines.sh` and `issue-status.sh` (read only) → pre-flight
 summary, user confirms → `setup-fork.sh` → implement, run scoped checks and commit →
