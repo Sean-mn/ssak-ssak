@@ -1,50 +1,64 @@
 #!/usr/bin/env bash
-# Push a branch and open a draft PR on <owner/repo>: the only way ssak-contrib and ssak-issue --pr write to GitHub.
-# Usage: open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file>
-# ssak/contrib-<n>: refuses (exit 2) to push to upstream unless the repo is my own.
-# Any other branch (ssak-issue): refuses unless <push-remote> is <owner/repo> itself and the branch is not
-# <base-branch> or the repo's default branch. Never force-pushes. Always opens a draft.
-# A rerun is safe: when I already have an open PR from this branch, it pushes to it and prints its URL instead of
-# opening another. It refuses (exit 2) when someone else has an open PR from that branch.
+# Push a branch and open a draft PR on github.com for ssak-contrib, ssak-issue --pr or ssak-pr.
+# Usage: open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> [--new-only]
+# Refuses (exit 2) the base or default branch, an unexpected push URL, or someone else's open PR.
+# ssak/contrib-<n> pushes to my fork for another owner's repo. Other branches push to the repo itself.
+# --new-only requires a same-repo head and refuses any open PR from that head. Never force-pushes.
 # Output: the PR URL.
 # Requires: bash, git, gh signed in (gh auth login).
 set -euo pipefail
 
-path=${1:-}; remote=${2:-}; branch=${3:-}; repo=${4:-}; base=${5:-}; title=${6:-}; body=${7:-}
+path=${1:-}; remote=${2:-}; branch=${3:-}; repo=${4:-}; base=${5:-}; title=${6:-}; body=${7:-}; mode=${8:-}
 [[ "$repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] && git check-ref-format --branch "$branch" >/dev/null 2>&1 &&
-  [ -n "$base" ] && [ -n "$title" ] && [ -f "$body" ] && [ -d "$path" ] ||
-  { echo "usage: $0 <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file>" >&2; exit 2; }
+  git check-ref-format "refs/heads/$base" && [ -n "$title" ] && [ -f "$body" ] && [ -d "$path" ] &&
+  { [ "$#" = 7 ] || { [ "$#" = 8 ] && [ "$mode" = --new-only ]; }; } ||
+  { echo "usage: $0 <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> [--new-only]" >&2; exit 2; }
 git -C "$path" show-ref -q --verify "refs/heads/$branch" || { echo "no local branch $branch" >&2; exit 2; }
 
 body="$(cd "$(dirname "$body")" && pwd)/$(basename "$body")"  # absolute: gh runs from <path>
 lc() { tr "A-Z" "a-z" <<<"$1"; }  # portable lowercase (macOS ships bash 3.2)
-me=$(gh api user -q .login)
-url=$(lc "$(git -C "$path" remote get-url "$remote")"); url=${url%.git}
-is_repo() { case $url in */$(lc "$repo") | *:$(lc "$repo")) return 0 ;; esac; return 1; }
+target="github.com/$repo"
+me=$(gh api --hostname github.com user -q .login)
+default=$(gh repo view "$target" --json defaultBranchRef -q .defaultBranchRef.name)
+[ -n "$default" ] || { echo "refused: cannot verify the default branch of $repo" >&2; exit 2; }
+[ "$branch" != "$base" ] && [ "$branch" != "$default" ] ||
+  { echo "refused: $branch is the base or default branch" >&2; exit 2; }
 
-if [[ "$branch" =~ ^ssak/contrib-[1-9][0-9]*$ ]]; then
-  if [ "$(lc "${repo%%/*}")" = "$(lc "$me")" ]; then
-    head=$branch
-  else
-    ! is_repo || { echo "refused: $remote is upstream $repo; push to your fork" >&2; exit 2; }
-    head="$me:$branch"
-  fi
-else
-  is_repo || { echo "refused: $remote is not $repo" >&2; exit 2; }
-  default=$(gh repo view "$repo" --json defaultBranchRef -q .defaultBranchRef.name)
-  [ "$branch" != "$base" ] && [ "$branch" != "$default" ] ||
-    { echo "refused: $branch is the base or default branch" >&2; exit 2; }
-  head=$branch
+head=$branch
+push_repo=$repo
+# In a repo's own checkout ssak-pr treats every local branch as a same-repo head.
+if [ "$mode" != --new-only ] && [[ "$branch" =~ ^ssak/contrib-[1-9][0-9]*$ ]] &&
+  [ "$(lc "${repo%%/*}")" != "$(lc "$me")" ]; then
+  push_repo="$me/${repo#*/}"
+  head="$me:$branch"
+fi
+
+actual_url=$(git -C "$path" remote get-url --push --all -- "$remote" 2>/dev/null) ||
+  { echo "refused: cannot resolve push URL for $remote" >&2; exit 2; }
+actual_url=$(lc "$actual_url"); actual_url=${actual_url%.git}
+expected_repo=$(lc "$push_repo")
+case "$actual_url" in
+  "https://github.com/$expected_repo" | "git@github.com:$expected_repo" | "ssh://git@github.com/$expected_repo" | \
+  "ssh://git@ssh.github.com:443/$expected_repo") ;;
+  *) echo "refused: $remote must have exactly one push URL for github.com/$push_repo" >&2; exit 2 ;;
+esac
+if [ "$head" != "$branch" ]; then
+  parent=$(gh repo view "github.com/$push_repo" --json parent -q '.parent.nameWithOwner // ""')
+  [ "$(lc "$parent")" = "$(lc "$repo")" ] ||
+    { echo "refused: $push_repo is not a fork of $repo" >&2; exit 2; }
 fi
 
 # An open PR from this head already: mine is reused, someone else's is not mine to push to
 owner=${repo%%/*}; [[ "$head" != *:* ]] || owner=${head%%:*}
-open=$(gh pr list -R "$repo" --head "$branch" --state open --json url,author,headRepositoryOwner \
-  -q ".[] | select((.headRepositoryOwner.login | ascii_downcase) == \"$(lc "$owner")\") | \"\(.url) \(.author.login)\"" | head -1)
+open=$(gh pr list -R "$target" --head "$branch" --state open --json url,author,headRepositoryOwner \
+  -q "first(.[] | select((.headRepositoryOwner.login | ascii_downcase) == \"$(lc "$owner")\") | \"\(.url) \(.author.login)\")")
+if [ -n "$open" ] && [ "$mode" = --new-only ]; then
+  echo "refused: ${open%% *} is already open from $branch" >&2; exit 2
+fi
 if [ -n "$open" ] && [ "$(lc "${open#* }")" != "$(lc "$me")" ]; then
   echo "refused: ${open%% *} is ${open#* }'s open PR from $branch" >&2; exit 2
 fi
 
-GIT_TERMINAL_PROMPT=0 git -C "$path" push -q -u "$remote" "refs/heads/$branch" >&2
+GIT_TERMINAL_PROMPT=0 git -C "$path" push -q -u --no-follow-tags -- "$remote" "refs/heads/$branch:refs/heads/$branch" >&2
 if [ -n "$open" ]; then echo "already open, pushed to it" >&2; echo "${open%% *}"; exit 0; fi
-(cd "$path" && gh pr create -R "$repo" --draft --base "$base" --head "$head" --title "$title" --body-file "$body")
+(cd "$path" && gh pr create -R "$target" --draft --base "$base" --head "$head" --title "$title" --body-file "$body")
