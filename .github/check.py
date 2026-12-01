@@ -59,7 +59,7 @@ for agent in sorted(root.glob("agents/*.md")):
         errors.append(f"{rel(agent)}: 'model' must be a non-empty string")
     if agent.stem != "ssak-reviewer" and (not isinstance(data.get("effort"), str) or not data["effort"].strip()):
         errors.append(f"{rel(agent)}: 'effort' must be a non-empty string")
-    if agent.stem != "ssak-worker" and data.get("tools") != ["Read", "Grep", "Glob", "Bash"]:
+    if agent.stem not in ("ssak-worker", "ssak-simplifier") and data.get("tools") != ["Read", "Grep", "Glob", "Bash"]:
         errors.append(f"{rel(agent)}: checking agents must have tools [Read, Grep, Glob, Bash]")
 
 skill_names = {s.parent.name for s in root.glob("skills/*/SKILL.md")}

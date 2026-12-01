@@ -11,18 +11,20 @@ and hands parts of the work to subagents defined in `agents/`.
 | Skill | `skills/<name>/SKILL.md` | The steps the main agent follows: parse arguments, ask, run scripts, launch subagents, report. |
 | References | `skills/<name>/references/*.md` | Templates the skill fills in: agent briefs, report and comment formats, checklists. Loaded only when a step needs them. |
 | Scripts | `skills/<name>/scripts/*.sh` | Everything that must be deterministic or must refuse unsafe input: creating worktrees, finding issues, posting reviews, pushing, cleanup. |
-| Subagents | `agents/*.md` | One job each, with `model: inherit` and fixed effort and tools in frontmatter; [`references/agent-model.md`](../references/agent-model.md) picks the model, and puts the scout on Sonnet 5.5. They report back in a fixed English format. |
+| Subagents | `agents/*.md` | One job each, with `model: inherit` in frontmatter. Most pin their effort. Checking agents declare read-only tools. The [agent model rules](../references/agent-model.md) put the scout on Sonnet 5.5. Agents report back in a fixed English format. |
 | Manifests | `.claude-plugin/`, `.codex-plugin/`, `.antigravity-plugin/`, `.agents/plugins/` | Plugin and marketplace metadata. Claude Code finds `agents/` and `skills/` on its own; Codex reads `skills` from its manifest; Antigravity finds `skills/` and `agents/` at the plugin root from `.antigravity-plugin/plugin.json`. |
 
 Skills share scripts across folders: `ssak-contrib` uses `ssak-issue`'s
 `find-issues.sh` and `common.sh`, and `ssak-issue` and `ssak-review` call
-`ssak-clean-up`'s `cleanup.sh`. Paths in a skill are relative to its own folder.
+`ssak-clean-up`'s `cleanup.sh`. `ssak-deslop` uses `ssak-issue`'s `base-branch.sh`
+when the user omits the base. Paths in a skill are relative to its own folder.
 
 ## Subagents
 
 | Agent | Used by | Model / effort | Writes files | Job |
 | --- | --- | --- | --- | --- |
 | `ssak-worker` | ssak-issue (2+ issues) | inherit / medium | yes, in its worktree | Implements one issue or a coupled group, commits, reworks on FAIL. |
+| `ssak-simplifier` | ssak-deslop (multi-file cleanup) | inherit / medium | yes, in the current worktree | Applies an approved branch cleanup, runs scoped checks, and makes one local commit. |
 | `ssak-verifier` | ssak-issue, ssak-contrib | inherit / high | no | Checks requirements, runs test/build/lint, checks for extra code ([`references/lean-change.md`](../references/lean-change.md)), returns PASS or FAIL. |
 | `ssak-scout` | ssak-issue (2+ issues) | Sonnet 5.5, passed by the skill / medium | no | Maps an issue to the files and functions it would change, so coupled issues go to one worker. |
 | `ssak-reviewer` | ssak-review (2+ PRs) | inherit / session | no | Reviews one PR in its worktree and returns the report. Starts without CLAUDE.md. |
@@ -30,8 +32,7 @@ Skills share scripts across folders: `ssak-contrib` uses `ssak-issue`'s
 
 When an agent is not registered (e.g. in Codex), the skill reads the agent file and
 passes its instructions with the brief to a general-purpose subagent. Subagents cannot
-launch subagents, so the main agent runs every fan-out (scouts, workers, verifiers,
-refuters).
+launch subagents, so the main agent launches them.
 
 ## Where work happens
 
@@ -40,6 +41,7 @@ refuters).
 | ssak-issue | `.claude/worktrees/ssak-issue-<n>` on the repo's branch convention (default `ssak/issue-<n>`) | `make-worktrees.sh` | `cleanup.sh remove --keep-branch issue-<n>` |
 | ssak-review | `.claude/worktrees/ssak-review-<pr>`, detached at the PR head | `pr-worktree.sh` | `cleanup.sh remove review-<pr>` |
 | ssak-contrib | a clone next to the current repo (or the current repo if it already is one), branch `ssak/contrib-<n>` | `setup-fork.sh` | `/ssak-clean-up` run inside that clone |
+| ssak-deslop | current worktree and branch | existing worktree | left in place |
 
 The scripts add `.claude/worktrees/` to `.git/info/exclude`, so worktrees never show in
 the main checkout's `git status`. Agents work only inside their worktree and never
@@ -71,6 +73,12 @@ PR draft, user confirms → `open-pr.sh` opens a draft PR.
 **ssak-ci-doctor**: failing checks → annotations and logs → first real error of each →
 PR-caused, base already failing, flaky or config → suggested fix → for PR causes, user
 confirms → fix and a local commit on the PR branch (never pushed).
+
+**ssak-deslop** works from the committed branch diff against its base. It uses
+[`references/lean-change.md`](../references/lean-change.md) to build an evidence-backed
+plan. `--report-only` ends at the plan. After the user approves, the main agent or
+`ssak-simplifier` edits only the approved changed lines, runs scoped checks, and makes
+one local commit.
 
 **ssak-respond**: `review-threads.sh` lists the unresolved review threads of the user's
 own PR → sort each into fix, already fixed, answer, decline or ask → plan, user
