@@ -37,7 +37,10 @@ Copy this into your reply and tick it as you go:
 2. If the PR line does not read `pr OPEN mine`, say so and stop. This skill answers reviews of your own open PRs.
 3. `open` threads are the work. `answered` threads wait on the reviewer: leave them and list them in the report. If no thread is `open`, report the counts and any review bodies, and stop.
 4. A review body (`===== review`) has no thread to reply in. A change it asks for is sorted and fixed like a thread, but gets no reply; say so in the report.
-5. `gh pr view <pr> --json title,url,headRefName,headRefOid,baseRefName,files` and `gh pr diff <pr>` for what the PR changes.
+5. Run `gh pr view <pr> --json title,url,headRefName,headRefOid,baseRefName,files` for the PR metadata and file list. Start with the paths from `open` threads and files named in review bodies.
+   - Fetch a diff scoped to those paths when possible. Otherwise, in Bash with a system temp directory outside the checkout, save the patch with `f=$(mktemp) && gh pr diff <pr> > "$f" && echo "$f"`. Use the `diff --git` headers to locate the matching file sections, then read only the hunks in those sections. Keep the complete patch out of tool output.
+   - Read additional file sections only when an open thread or review-body request asks about cross-file behavior.
+   - After reading the hunks, remove the patch with `rm -f "$f"`. If the metadata or diff fetch fails, remove any temp file you created, report the error, and stop.
 
 ## 2. Sort and plan
 1. For each open thread, read all its comments, then the code it points at, at the PR head. On an `outdated` thread the commented lines changed since: check whether the problem is still there.
