@@ -76,7 +76,17 @@ When done, write your report in that file's report format to <main repo>/.claude
 Verify issue #<num>.
 - worktree: <worktree path>
 - branch: <branch>, base: <base>
-- changes: git -C "<worktree path>" diff <base>...HEAD
+- expected head: <committed head SHA>
+- preflight script: <absolute path to scripts/verify-preflight.sh>
+- repo verification context (from the shared base):
+  - Test / build / lint: <full commands and scoped forms with sources>
+  - Support floor: <declared minimums with file:line>
+  - Existing tests: <kinds, frameworks and folders>
+  - Stacked base: <declarations the stacked base changes, omit otherwise>
+- Delta context (omit for a full verification):
+  - Previous PASS checklist items: <items with evidence>
+  - Previous FAIL reasons: <reasons with evidence>
+  - Rework commit range: <previous verifier head>..<expected head>
 - Plan (approved by the user; check the change follows it):
 <the issue's plan block, with the user's changes>
 - User decisions (the user's answers to open questions; omit if none):
