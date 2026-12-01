@@ -170,6 +170,10 @@ Follows up on the rule proposals from ssak-issue and ssak-review and records one
 issues that need no change. Runs in the current checkout, with writes gated by explicit
 approval of the reported edits.
 
+**ssak-digest**: `digest.sh` reads authored commits across local branches, recent
+merged and open PRs when GitHub is available, and the local worktree inventory. The
+skill groups that data into a standup digest in the user’s language.
+
 **ssak-clean-up**: `cleanup.sh scan` marks each worktree and branch SAFE or RISKY →
 user picks → `cleanup.sh remove`.
 

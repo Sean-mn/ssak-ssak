@@ -229,6 +229,27 @@ check "main checkout clean" "" "$(git status --porcelain)"
 bash "$skills/ssak-issue/scripts/make-worktrees.sh" abc >/dev/null 2>&1
 check "rejects non-number" "2" "$?"
 
+echo "# digest.sh"
+digest="$skills/ssak-digest/scripts/digest.sh"
+git -C "$wt/ssak-issue-2" commit -q --allow-empty -m 'local digest work'
+authored=$(git -C "$wt/ssak-issue-2" rev-parse HEAD)
+GIT_AUTHOR_NAME=Other GIT_AUTHOR_EMAIL=other@example.org \
+  git -C "$wt/ssak-issue-2" commit -q --allow-empty -m 'other author'
+out=$(offline bash "$digest")
+check "digest defaults to configured author and week" "author t <t@t>
+since 7 days ago" "$(printf '%s\n' "$out" | head -2)"
+check "digest finds authored work on other branches" "local digest work" \
+  "$(printf '%s\n' "$out" | awk -v sha="$authored" '$1 == "commit" && $2 == sha { print $5, $6, $7 }')"
+check "digest excludes other author" "" "$(printf '%s\n' "$out" | grep 'other author')"
+check "digest marks local-only commit" "unpushed $authored" "$(printf '%s\n' "$out" | grep '^unpushed ')"
+check "digest offline" "gh skipped" "$(printf '%s\n' "$out" | grep '^gh ')"
+check "digest lists worktree with spaces" "worktree refs/heads/ssak/issue-2 active $wt/ssak-issue-2" \
+  "$(printf '%s\n' "$out" | grep '^worktree refs/heads/ssak/issue-2 ')"
+check "digest lists ssak branches" "ssak-branch refs/heads/ssak/issue-2" \
+  "$(printf '%s\n' "$out" | grep '^ssak-branch refs/heads/ssak/issue-2$')"
+check "digest honors custom cutoff" "" "$(offline bash "$digest" '2099-01-01' | grep '^commit ')"
+git -C "$wt/ssak-issue-2" reset --hard -q HEAD~2
+
 echo "# pr-worktree.sh"
 review="$skills/ssak-review/scripts/pr-worktree.sh"
 pr=$(git commit-tree -m pr "HEAD^{tree}")
