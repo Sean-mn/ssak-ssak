@@ -95,6 +95,12 @@ and reruns the full suite when the changed runtime logic requires it.
 PR-caused, base already failing, flaky or config → suggested fix → for PR causes, user
 confirms → fix and a local commit on the PR branch (never pushed).
 
+**ssak-babysit**: `pr-status.sh` reads PR metadata, CI checks and unresolved review
+threads → status verdict and dashboard → user chooses which follow-up to start.
+CI diagnosis goes through `ssak-ci-doctor`, and review threads on the user's own PR go
+through `ssak-respond`. Each follow-up keeps its own approval steps for fixes and replies.
+Base conflicts get a read-only inspection and a suggested resolution.
+
 **ssak-respond**: `review-threads.sh` lists the unresolved review threads of the user's
 own PR → sort each into fix, already fixed, answer, decline or ask → plan, user
 confirms → fixes as local commits on the PR branch (never pushed) → reply drafts, user

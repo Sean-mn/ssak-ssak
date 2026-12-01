@@ -239,6 +239,23 @@ mkdir "$tmp/bin2" && cat > "$tmp/bin2/gh" <<'EOF'
 #!/bin/sh
 case "$*" in
   "api user"*) echo me ;;
+  "repo view --json nameWithOwner --jq .nameWithOwner") echo other/repo ;;
+  "api graphql --paginate -f owner=other -f name=repo -F n="*)
+    case "$9" in
+      n=21) printf '%s\n' 'pr OPEN ready mine head abc base main mergeable MERGEABLE merge_state CLEAN review APPROVED https://github.com/other/repo/pull/21' 'head_ref feat/ready' 'thread_page 0 0' ;;
+      n=22) printf '%s\n' 'pr OPEN draft by them head def base release mergeable CONFLICTING merge_state DIRTY review CHANGES_REQUESTED https://github.com/other/repo/pull/22' 'head_ref feat/blocked' 'thread_page 2 1' 'thread_page 1 2' ;;
+      n=23) printf '%s\n' 'pr CLOSED ready mine head ghi base main mergeable UNKNOWN merge_state UNKNOWN review NONE https://github.com/other/repo/pull/23' 'head_ref feat/closed' 'thread_page 0 1' ;;
+      n=24) printf '%s\n' 'pr OPEN ready mine head jkl base main mergeable UNKNOWN merge_state UNKNOWN review NONE https://github.com/other/repo/pull/24' 'head_ref feat/unavailable' 'thread_page 0 0' ;;
+      *) exit 1 ;;
+    esac ;;
+  "pr checks https://github.com/other/repo/pull/"*" --json name,bucket,link --jq "*)
+    case "$3" in
+      */21) echo 'checks pass=2 fail=0 cancel=0 pending=0' ;;
+      */22) printf '%s\n' 'checks pass=1 fail=1 cancel=1 pending=1' 'failing test suite | https://github.com/other/repo/actions/runs/12/job/34' 'failing cancelled job | -' 'pending lint (Windows)' ;;
+      */23) echo "no checks reported on the 'feat/closed' branch" >&2; exit 1 ;;
+      */24) echo 'HTTP 403: checks are unavailable' >&2; exit 1 ;;
+      *) exit 1 ;;
+    esac ;;
   "repo view me/"*) echo "${STUB_PARENT:-other/repo}" ;;
   "repo view"*) echo "${STUB_DEFAULT_BRANCH:-main}" ;;
   "repo set-default"*) ;;
@@ -335,6 +352,27 @@ check "replies, and skips a thread I answered last" "replied 11 https://github.c
 skip 13: you already replied last
 0" "$(reply -- "11:$tmp/r3.md" "13:$tmp/r1.md")"
 check "posted one reply, to that thread" "1" "$(grep -c 'pulls/7/comments/11/replies -X POST -F body=@-' "$STUB_POSTS")"
+
+echo "# pr-status.sh"
+prstatus="$skills/ssak-babysit/scripts/pr-status.sh"
+check "merge-ready PR in the current repo" "pr OPEN ready mine head abc base main mergeable MERGEABLE merge_state CLEAN review APPROVED https://github.com/other/repo/pull/21
+checks pass=2 fail=0 cancel=0 pending=0
+threads open=0 answered=0" "$(stub bash "$prstatus" 21)"
+check "conflicting PR with CI failures and paginated threads" "pr OPEN draft by them head def base release mergeable CONFLICTING merge_state DIRTY review CHANGES_REQUESTED https://github.com/other/repo/pull/22
+checks pass=1 fail=1 cancel=1 pending=1
+failing test suite | https://github.com/other/repo/actions/runs/12/job/34
+failing cancelled job | -
+pending lint (Windows)
+threads open=3 answered=3" "$(stub bash "$prstatus" other/repo 22)"
+check "closed PR with no checks" "pr CLOSED ready mine head ghi base main mergeable UNKNOWN merge_state UNKNOWN review NONE https://github.com/other/repo/pull/23
+checks pass=0 fail=0 cancel=0 pending=0
+threads open=0 answered=1" "$(stub bash "$prstatus" 23)"
+check "check query failure is not an empty check list" "HTTP 403: checks are unavailable
+1" "$(stub bash "$prstatus" 24 2>&1; echo "$?")"
+stub bash "$prstatus" --bad/repo 21 >/dev/null 2>&1
+check "pr-status rejects unsafe repo" "2" "$?"
+stub bash "$prstatus" other/repo --watch >/dev/null 2>&1
+check "pr-status rejects non-number" "2" "$?"
 
 echo "# open-pr.sh"
 openpr="$skills/ssak-contrib/scripts/open-pr.sh"
