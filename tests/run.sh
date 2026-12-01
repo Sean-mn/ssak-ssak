@@ -43,6 +43,13 @@ wt="$root/.claude/worktrees"
 echo "# base-branch.sh"
 check "default branch" "origin/main" "$(bash "$skills/ssak-issue/scripts/base-branch.sh")"
 
+fetch_head=$(git rev-parse --git-path FETCH_HEAD)
+printf 'unchanged\n' > "$fetch_head"
+check "local-only base branch" "origin/main" "$(bash "$skills/ssak-issue/scripts/base-branch.sh" --local-only)"
+check "local-only leaves FETCH_HEAD untouched" "unchanged" "$(cat "$fetch_head")"
+bash "$skills/ssak-issue/scripts/base-branch.sh" --unknown >/dev/null 2>&1
+check "base-branch rejects unknown option" "2" "$?"
+
 echo "# make-worktrees.sh"
 out=$(bash "$skills/ssak-issue/scripts/make-worktrees.sh" 3 2 3 2>&1)
 check "sorted, deduped" "base origin/main

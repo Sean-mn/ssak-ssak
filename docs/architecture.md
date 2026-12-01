@@ -24,7 +24,7 @@ Skills share scripts across folders: `ssak-contrib` uses `ssak-issue`'s
 | --- | --- | --- | --- | --- |
 | `ssak-worker` | ssak-issue (2+ issues) | inherit / medium | yes, in its worktree | Implements one issue or a coupled group, commits, reworks on FAIL. |
 | `ssak-verifier` | ssak-issue, ssak-contrib | inherit / high | no | Checks requirements, runs test/build/lint, checks for extra code ([`references/lean-change.md`](../references/lean-change.md)), returns PASS or FAIL. |
-| `ssak-scout` | ssak-issue (2+ issues) | Sonnet 5.5, passed by the skill / medium | no | Maps an issue to the files and functions it would change, so coupled issues go to one worker. |
+| `ssak-scout` | ssak-issue (2+ issues), ssak-impact (optional for 3+ independent surfaces) | Sonnet 5.5, passed by the skill / medium | no | Maps an issue to the code it would change or traces dependents of one public surface. |
 | `ssak-reviewer` | ssak-review (2+ PRs) | inherit / session | no | Reviews one PR in its worktree and returns the report. Starts without CLAUDE.md. |
 | `ssak-refuter` | ssak-review at `xhigh` | inherit / medium | no | Tries to disprove one Critical or High finding. Starts without CLAUDE.md. |
 
@@ -63,6 +63,12 @@ running its code (read only otherwise) → `prior-review.sh` for what was alread
 review at the chosen effort (one reviewer per PR
 when there are several) → at `xhigh`, refuters for Critical and High findings → chat
 report, or with `--comment` one review per finding through `post-review.sh` → cleanup.
+
+**ssak-impact**: resolve paths or symbols in the current worktree, or compare the branch
+against a base with a three-dot diff. The default base uses existing refs through
+`base-branch.sh --local-only`. Trace consumers outside the edit or diff → report a
+Blast Radius Matrix with Certain, Likely and Unlikely dependents → with
+`--run-checks` or user approval, run read-only checks for Certain and Likely dependents.
 
 **ssak-contrib**: `guidelines.sh` and `issue-status.sh` (read only) → pre-flight
 summary, user confirms → `setup-fork.sh` → implement → verifier with the repo's rules →
