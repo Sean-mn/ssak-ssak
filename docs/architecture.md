@@ -83,6 +83,13 @@ waits in the background (`herdr agent wait`) while the main pane stays free → 
 the agent's report file when it appears (`--no-wait` skips the waiting); `list`, `read`
 and `send` check on it.
 
+**ssak-retro**: session events, recent branch history and repo rules → identify the
+check, repo rule or skill that owns each issue → show up to five exact edits with
+evidence and expected savings → user picks which edits to apply → verify those edits.
+Follows up on the rule proposals from ssak-issue and ssak-review and records one-off
+issues that need no change. Runs in the current checkout, with writes gated by explicit
+approval of the reported edits.
+
 **ssak-clean-up**: `cleanup.sh scan` marks each worktree and branch SAFE or RISKY →
 user picks → `cleanup.sh remove`.
 

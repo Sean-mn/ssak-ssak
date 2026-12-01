@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: retro
+execution:
+  prompt: "이번 작업에서 검증이 같은 이유로 두 번 실패해서 다시 수정했어요. 이번 세션을 회고하고, 같은 재작업을 줄일 체크나 규칙을 제안해 주세요. 수정은 제가 승인한 것만 해 주세요."
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: fires
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?ssak-retro"'

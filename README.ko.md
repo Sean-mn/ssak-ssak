@@ -56,6 +56,7 @@ agy plugin install ./ssak-ssak
 | `/ssak-respond [pr#]` | 내 PR에 달린 리뷰 코멘트에 대응해요. 해결되지 않은 스레드를 수정, 답변, 거절로 나누고, 계획을 승인하면 로컬 커밋으로 고친 뒤, 답글 초안을 승인하면 스레드마다 답글을 달아요. 번호를 빼면 현재 브랜치의 PR을 써요. push와 스레드 resolve는 하지 않아요. |
 | `/ssak-contrib <owner/repo> <issue#>` | 레포의 기여 규칙과 AI 정책을 지켜 오픈소스에 기여하고, 승인을 받은 뒤 draft PR을 열어요. |
 | `/ssak-contrib <owner/repo> [--find]` | 아무도 맡지 않은 입문자용 이슈를 보여줘요. 이슈 없이 레포만 줘도 같아요. |
+| `/ssak-retro [--scope repo\|skills\|session]` | 기본으로 현재 세션의 재작업, 실패, 작업 중단을 근거로 회고해요. 체크, 레포 규칙, 스킬의 구체적인 개선안을 제안하고 승인한 수정만 적용해요. |
 | `/ssak-clean-up [id...]` | 스킬들이 남긴 worktree, 브랜치, 남은 handoff 파일을 정리해요. 지우기 전에 물어봐요. |
 
 Claude Code에서는 명령이 `/ssak-ssak:ssak-issue`처럼 보일 수 있어요. Codex와 Antigravity에서는 이름으로 요청하면 돼요. 예: "ssak-issue --find 써줘".
