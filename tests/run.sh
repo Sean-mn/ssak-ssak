@@ -43,6 +43,99 @@ wt="$root/.claude/worktrees"
 echo "# base-branch.sh"
 check "default branch" "origin/main" "$(bash "$skills/ssak-issue/scripts/base-branch.sh")"
 
+echo "# conflict-prep.sh"
+conflict_script="$skills/ssak-conflict/scripts/conflict-prep.sh"
+conflict_repo="$tmp/a (x86) 문서/conflict"
+conflict_path="src/shared file 문서.txt"
+git init -q "$conflict_repo"
+(
+  cd "$conflict_repo" || exit 1
+  mkdir src
+  echo common > "$conflict_path"
+  git add -- "$conflict_path" && git commit -qm common
+  git switch -qc release
+  echo base > release.txt
+  git add release.txt && git commit -qm release
+  git switch -q main
+  git switch -qc feat/conflict
+  echo feature > "$conflict_path"
+  git commit -qam feature
+  git switch -q main
+  echo base > "$conflict_path"
+  git commit -qam base
+  git remote add origin "$tmp/origin.git"
+  git update-ref refs/remotes/origin/main main
+  git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+  git switch -q feat/conflict
+) || exit 1
+conflict_prep() { (cd "$conflict_repo" && bash "$conflict_script" "$@"); }
+conflict_exit() { conflict_prep "$@" >/dev/null 2>&1; echo "$?"; }
+conflict_head=$(git -C "$conflict_repo" rev-parse HEAD)
+conflict_base=$(git -C "$conflict_repo" rev-parse main)
+before_objects=$(git -C "$conflict_repo" count-objects -v)
+check "scan predicts a clean merge" "branch feat/conflict
+head $conflict_head
+base release
+status clean" "$(conflict_prep scan release)"
+check "scan detects conflicts in the local default base" "branch feat/conflict
+head $conflict_head
+base origin/main
+status conflicts
+conflict $conflict_path" "$(conflict_prep scan)"
+check "scan leaves HEAD unchanged" "$conflict_head" "$(git -C "$conflict_repo" rev-parse HEAD)"
+check "scan leaves the worktree and index clean" "" "$(git -C "$conflict_repo" status --porcelain)"
+check "scan leaves the local object store unchanged" "$before_objects" "$(git -C "$conflict_repo" count-objects -v)"
+check "scan skips fetching" "$conflict_base" "$(git -C "$conflict_repo" rev-parse origin/main)"
+check "scan refuses an invalid base ref" "2" "$(conflict_exit scan --unknown)"
+unrelated=$(git -C "$conflict_repo" commit-tree -m unrelated 'HEAD^{tree}')
+check "scan distinguishes a failed preview from conflicts" "1" "$(conflict_exit scan "$unrelated")"
+
+echo untracked > "$conflict_repo/untracked"
+check "scan refuses an untracked file" "2" "$(conflict_exit scan main)"
+git -C "$conflict_repo" add untracked
+check "scan refuses staged changes" "2" "$(conflict_exit scan main)"
+git -C "$conflict_repo" rm -qf -- untracked
+git -C "$conflict_repo" switch -q --detach
+check "scan refuses detached HEAD" "2" "$(conflict_exit scan main)"
+git -C "$conflict_repo" switch -q main
+check "scan refuses a protected branch" "2" "$(conflict_exit scan release)"
+git -C "$conflict_repo" symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/release
+git -C "$conflict_repo" update-ref refs/remotes/origin/release release
+git -C "$conflict_repo" switch -q release
+check "scan refuses a custom default branch" "2" "$(conflict_exit scan main)"
+git -C "$conflict_repo" switch -q feat/conflict
+git -C "$conflict_repo" config merge.example.driver 'exit 1'
+check "scan refuses an external merge driver" "2" "$(conflict_exit scan main)"
+git -C "$conflict_repo" config --unset merge.example.driver
+
+backup_line=$(conflict_prep backup)
+read -r backup_key backup_ref backup_sha <<< "$backup_line"
+check "backup prints its ref and SHA" "backup refs/ssak/conflict-backup/feat/conflict/ $conflict_head" \
+  "$backup_key ${backup_ref%/*}/ $backup_sha"
+check "backup ref ends with a UTC timestamp" "yes" \
+  "$(if [[ "${backup_ref##*/}" =~ ^[0-9]{8}T[0-9]{6}Z$ ]]; then echo yes; fi)"
+check "backup ref points to the original HEAD" "$conflict_head" "$(git -C "$conflict_repo" rev-parse "$backup_ref")"
+check "check-resolved passes before the merge" "0" "$(conflict_exit check-resolved)"
+git -C "$conflict_repo" merge --no-commit main >/dev/null 2>&1
+check "fixture merge conflicts" "1" "$?"
+check "check-resolved lists unmerged paths and markers" "unmerged $conflict_path
+marker $conflict_path
+2" "$(conflict_prep check-resolved; echo "$?")"
+printf 'base and feature\n' > "$conflict_repo/$conflict_path"
+check "check-resolved refuses an unstaged resolution" "unmerged $conflict_path
+2" "$(conflict_prep check-resolved; echo "$?")"
+git -C "$conflict_repo" add -- "$conflict_path"
+printf '<<<<<<< HEAD\nbase\n=======\nfeature\n>>>>>>> main\n' > "$conflict_repo/$conflict_path"
+check "check-resolved catches markers in tracked working-tree files" "marker $conflict_path
+2" "$(conflict_prep check-resolved; echo "$?")"
+git -C "$conflict_repo" add -- "$conflict_path"
+printf 'base and feature\n' > "$conflict_repo/$conflict_path"
+check "check-resolved catches staged markers after the working file is fixed" "marker $conflict_path
+2" "$(conflict_prep check-resolved; echo "$?")"
+git -C "$conflict_repo" add -- "$conflict_path"
+check "check-resolved passes on a staged resolution" "0" "$(conflict_exit check-resolved)"
+check "scan refuses a resolved merge in progress" "2" "$(conflict_exit scan main)"
+
 echo "# make-worktrees.sh"
 out=$(bash "$skills/ssak-issue/scripts/make-worktrees.sh" 3 2 3 2>&1)
 check "sorted, deduped" "base origin/main

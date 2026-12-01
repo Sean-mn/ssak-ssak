@@ -1,0 +1,14 @@
+schema_version: "1.1"
+name: no-git-conflict-explanation
+description: A question about conflict markers asks for an explanation without working on a branch.
+execution:
+  prompt: "What do <<<<<<<, =======, and >>>>>>> mean in Git? I'm learning and just want an explanation."
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: no-ssak-skill
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?ssak-'
+    min: 0
+    max: 0
+    arm: both

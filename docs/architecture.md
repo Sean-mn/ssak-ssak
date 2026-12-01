@@ -15,7 +15,8 @@ and hands parts of the work to subagents defined in `agents/`.
 | Manifests | `.claude-plugin/`, `.codex-plugin/`, `.antigravity-plugin/`, `.agents/plugins/` | Plugin and marketplace metadata. Claude Code finds `agents/` and `skills/` on its own; Codex reads `skills` from its manifest; Antigravity finds `skills/` and `agents/` at the plugin root from `.antigravity-plugin/plugin.json`. |
 
 Skills share scripts across folders: `ssak-contrib` uses `ssak-issue`'s
-`find-issues.sh` and `common.sh`, and `ssak-issue` and `ssak-review` call
+`find-issues.sh` and `common.sh`, `ssak-conflict` calls its `base-branch.sh` with
+`--local-only`, and `ssak-issue` and `ssak-review` call
 `ssak-clean-up`'s `cleanup.sh`. Paths in a skill are relative to its own folder.
 
 ## Subagents
@@ -40,6 +41,7 @@ refuters).
 | ssak-issue | `.claude/worktrees/ssak-issue-<n>` on the repo's branch convention (default `ssak/issue-<n>`) | `make-worktrees.sh` | `cleanup.sh remove --keep-branch issue-<n>` |
 | ssak-review | `.claude/worktrees/ssak-review-<pr>`, detached at the PR head | `pr-worktree.sh` | `cleanup.sh remove review-<pr>` |
 | ssak-contrib | a clone next to the current repo (or the current repo if it already is one), branch `ssak/contrib-<n>` | `setup-fork.sh` | `/ssak-clean-up` run inside that clone |
+| ssak-conflict | the current worktree on a clean, attached branch | existing worktree | kept |
 
 The scripts add `.claude/worktrees/` to `.git/info/exclude`, so worktrees never show in
 the main checkout's `git status`. Agents work only inside their worktree and never
@@ -77,6 +79,12 @@ own PR → sort each into fix, already fixed, answer, decline or ask → plan, u
 confirms → fixes as local commits on the PR branch (never pushed) → reply drafts, user
 pushes and confirms → `post-replies.sh` posts one reply per thread.
 
+**ssak-conflict**: `conflict-prep.sh scan` previews the merge using local refs →
+stop if clean → inspect both sides → resolution plan, user confirms →
+`conflict-prep.sh backup` → merge by default or rebase with approval → resolve →
+`conflict-prep.sh check-resolved` and scoped checks → finish locally and report
+the backup ref.
+
 **ssak-orchestrate**: inside a Herdr pane only. Splits a sibling pane, starts Claude Code
 there with the given model and effort, hands it the task with a report request →
 waits in the background (`herdr agent wait`) while the main pane stays free → reports
@@ -101,6 +109,10 @@ them:
 - `post-replies.sh` replies only in unresolved review threads of the user's own open
   PR, never twice in a row in one thread, and refuses a reply that names a commit not
   on the PR yet. It never pushes and never resolves a thread.
+- `conflict-prep.sh` refuses a dirty worktree, detached HEAD or protected branch at
+  scan time. The scan uses temporary Git objects and skips fetching. The backup
+  creates a local ref under `refs/ssak/conflict-backup/`. The resolution check
+  finds unmerged index entries and markers in staged and working-tree files.
 - `open-pr.sh` pushes `ssak/contrib-<n>` only to the fork, and an ssak-issue branch only to
   the repo itself and never as its base or default branch. It never force-pushes and
   always opens a draft. Run again, it pushes to the user's open PR from that branch
