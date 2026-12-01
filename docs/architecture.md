@@ -25,13 +25,14 @@ Skills share scripts across folders: `ssak-contrib` uses `ssak-issue`'s
 | `ssak-worker` | ssak-issue (2+ issues) | inherit / medium | yes, in its worktree | Implements one issue or a coupled group, commits, reworks on FAIL. |
 | `ssak-verifier` | ssak-issue, ssak-contrib | inherit / high | no | Checks requirements, runs test/build/lint, checks for extra code ([`references/lean-change.md`](../references/lean-change.md)), returns PASS or FAIL. |
 | `ssak-scout` | ssak-issue (2+ issues) | Sonnet 5.5, passed by the skill / medium | no | Maps an issue to the files and functions it would change, so coupled issues go to one worker. |
-| `ssak-reviewer` | ssak-review (2+ PRs) | inherit / session | no | Reviews one PR in its worktree and returns the report. Starts without CLAUDE.md. |
-| `ssak-refuter` | ssak-review at `xhigh` | inherit / medium | no | Tries to disprove one Critical or High finding. Starts without CLAUDE.md. |
+| `ssak-reviewer` | ssak-review (2+ PRs) | inherit / session | no | Reviews one PR in its worktree using the shared checklist and returns the report. Starts without CLAUDE.md. |
+| `ssak-refuter` | ssak-review at `xhigh` | inherit / medium | no | Tries to disprove up to four related Critical or High findings. Starts without CLAUDE.md. |
+| `ssak-security-reviewer` | ssak-review with `--security` or at `xhigh` on high-risk PRs | inherit / high | no | Checks the selected diff and directly affected code for security regressions. Starts without CLAUDE.md. |
 
 When an agent is not registered (e.g. in Codex), the skill reads the agent file and
 passes its instructions with the brief to a general-purpose subagent. Subagents cannot
 launch subagents, so the main agent runs every fan-out (scouts, workers, verifiers,
-refuters).
+refuters and security reviewers).
 
 ## Where work happens
 
@@ -60,9 +61,20 @@ project's full test, build and lint run once, in the verifier.
 
 **ssak-review**: `pr-worktree.sh` → for a PR from someone else's fork, ask before
 running its code (read only otherwise) → `prior-review.sh` for what was already posted →
-review at the chosen effort (one reviewer per PR
-when there are several) → at `xhigh`, refuters for Critical and High findings → chat
-report, or with `--comment` one review per finding through `post-review.sh` → cleanup.
+use the [shared review checklist](../skills/ssak-review/references/review-checklist.md)
+at the chosen effort (one reviewer per PR when there are several) → run the security
+pass when triggered → at `xhigh`, refute cross-file Critical and High findings in
+batches of up to four per file or module, with at most three refuters active across all
+PRs → cleanup → chat report, or with `--comment` one review per new finding through
+`post-review.sh` plus the chat report.
+
+On re-review, verify each earlier comment at HEAD. Look for new findings only in the
+hunks changed since the reviewed SHA and their directly affected callers or consumers.
+Use the full PR diff with `--full` or when the comparison cannot be made. The
+`ssak-security-reviewer` uses the same selected diff. `--security` requests it at any
+effort. At `xhigh`, changed authentication, permissions, payments, migrations or
+schemas, secrets or environment configuration, CI workflows and external input
+parsers trigger it automatically.
 
 **ssak-contrib**: `guidelines.sh` and `issue-status.sh` (read only) → pre-flight
 summary, user confirms → `setup-fork.sh` → implement → verifier with the repo's rules →
