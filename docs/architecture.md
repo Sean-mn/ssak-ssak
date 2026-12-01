@@ -48,6 +48,12 @@ touch the main checkout.
 
 ## Flows
 
+**ssak-clarify**: read a GitHub issue or free-text idea → inspect relevant repo files
+→ ask about open decisions in up to three rounds → present the acceptance criteria,
+non-goals and verification plan → with `--issue`, show a GitHub issue draft in chat.
+The main agent does this read-only and suggests how to hand the spec to
+`/ssak-issue` or start implementation.
+
 **ssak-issue**, two or more issues: check dependencies ("blocked by" links, "depends on
 #N") → scout each issue → group coupled and dependent issues → plan per issue,
 user confirms → one worker per group in parallel → a fresh verifier per issue → up to 2 reworks on FAIL →

@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: clarify
+execution:
+  prompt: 코드를 짜기 전에 CSV 내보내기 아이디어의 범위와 수용 기준을 질문으로 정리해줘. 마지막에 GitHub 이슈 초안도 만들어줘.
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: fires
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?ssak-clarify"'
