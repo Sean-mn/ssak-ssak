@@ -29,17 +29,18 @@ The report shown to the user in chat. The verdict and counts come last, so the u
 ...
 
 ### Earlier review
-Last reviewed at <short sha>: <review url>. The findings above are new since then.
+<When the earlier review SHA and URL are available: Last reviewed at <short sha>: <review url>. The findings above are new since then.>
 - ✅ fixed: `<path>:<line>` <short title> (<comment url>)
 - ⏳ still open: `<path>:<line>` <short title> (<comment url>)<", thread resolved" when its thread is resolved>
 
 ### Checks
-- Reviewed: <n>/<total> changed files<; not read: `<path>` (<generated / lockfile / vendored / binary>)>
+- Reviewed: <full PR or incremental from <short sha>, with reason for full fallback when applicable>. <n>/<total> changed files in scope<; not read: `<path>` (<generated / lockfile / vendored / binary>)>
 - Lint: <command> → <pass / n errors on changed lines, or "skipped: <reason>">
 - Build / type check: <command> → <result, "not run at this effort", or "skipped: <reason>">
 - Tests: <command> → <result, "not run at this effort", or "skipped: <reason>">
 - Team rules checked: <files read, or "none found">
 - Pre-existing: <lint errors on lines the PR did not change, or "none">
+<Security or refutation limits, when a requested pass did not finish.>
 
 ### Worktree
 <removed, or kept: reason. Remove it later with /ssak-clean-up review-<num>>
@@ -66,6 +67,8 @@ Review PR #<num> at effort <level>.
 - run code: <yes / no (read only: no install, lint, build or tests; use gh pr checks <num>)>
 - report language: <the user's language>
 - inline comments: <yes / no>
+- full review (--full): <yes / no>
+- security requested (--security): <yes / no>
 Answer in your defined report format.
 ```
 

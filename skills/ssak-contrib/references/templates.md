@@ -17,10 +17,10 @@ Replace `<...>` with real values. Write messages to the user in the user's langu
 | CLA / DCO | <...> | <...> |
 | Commit / PR title format | <...> | <...> |
 | Changelog | <...> | <...> |
-| Dev commands | <test / lint / build commands> | <...> |
+| Dev commands | <install, scoped and full test / lint / build commands> | <...> |
 
 **You need to do**: <CLA signing, claiming comment, etc. "nothing" if none>
-**Runs on this machine**: <the install, test, lint and build commands step 4 will run in the clone; they are this repo's code>
+**Runs on this machine**: <install and scoped commands step 4 may run, and install and full verification commands step 5 may run in the clone. These commands run the repo's code.>
 **Plan**: fork <me>/<name> (if not there), branch ssak/contrib-<issue#> from <base>, implement, verify, then show you the PR draft.
 ```
 Then ask whether to proceed.
@@ -30,9 +30,18 @@ Then ask whether to proceed.
 Verify issue #<issue#> of <owner/repo>.
 - worktree: <clone path>
 - branch: <branch>, base: <base ref>
-- changes: git -C "<clone path>" diff <base ref>...HEAD
+- expected head: <committed head SHA>
+- preflight script: <absolute path to ../ssak-issue/scripts/verify-preflight.sh>
+- repo verification context (from the base):
+  - Dev commands: <install, full and scoped test / lint / build commands with sources and user approval>
+  - Support floor: <declared minimums with file:line>
+  - Existing tests: <kinds, frameworks and folders>
+- Delta context (omit for a full verification):
+  - Previous PASS checklist items: <items with evidence>
+  - Previous FAIL reasons: <reasons with evidence>
+  - Rework commit range: <previous verifier head>..<expected head>
 - This is a contribution to someone else's repo. Besides your usual checks, mark FAIL for any violation of these rules:
-<rules table from the pre-flight summary>
+<rules table from the pre-flight summary, with Dev commands given in repo verification context above>
 - Also FAIL on changes unrelated to the issue (formatting, refactors, dependency bumps) unless the issue asks for them.
 - Worker report (for reference only):
 <summary of what was changed and the tests run>

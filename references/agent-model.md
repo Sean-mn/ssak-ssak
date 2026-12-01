@@ -1,23 +1,25 @@
 # Agent model
 
-Shared by every skill that starts subagents or Herdr agents. One rule for every agent:
-worker, verifier, reviewer, refuter and Herdr panes. The scout has its own rule below.
+Shared by skills that start subagents, Herdr panes, or headless workers. Use these tier names when referring to model selection.
 
-## The rule
-1. Every agent file says `model: inherit`. Pass no model to the subagent tool, so the agent runs on this session's model.
-2. Exception, a session model above Opus (Fable, Mythos, or any other model ranked above Opus): before the first agent starts, ask the user once, as in `asking-the-user.md`, which model the agents run on:
-   - Opus 5.5 (recommended): pass `opus` to the subagent tool, or `claude-opus-5-5` to a Herdr pane.
-   - The session model: pass no model, or this session's full model ID to a Herdr pane.
+## Claude model tiers
 
-   The answer covers every agent in this run. When the user said to go with your recommendation, or the harness has no way to ask, use Opus 5.5.
-3. A model the user gave in the command (`--herdr <model>`, `/ssak-orchestrate <model>`) is used as given, with no question.
-4. When the subagent tool has no model option, skip this: agents run on the session model. Say so in one line if the session model is above Opus.
-5. Herdr panes always need a model (`--model`), so they get this session's full model ID (e.g. `claude-opus-5-5`), or the answer from step 2.
+| Tier | Model | Subagent alias | Herdr fallback ID |
+| --- | --- | --- | --- |
+| Primary fallback | Opus 5.5 | `opus` | `claude-opus-5-5` |
+| Fast | Sonnet 5.5 | `sonnet` | |
 
-## The scout
-`ssak-scout` runs on Sonnet 5.5, whatever the session model: pass `sonnet` to the subagent tool. Its agent file still says `model: inherit`.
-- Why: the scout only finds code. It does not write or judge code, and the worker checks its map.
-- The question in step 2 and its answer do not cover the scout.
-- When the subagent tool has no model option, or the harness has no Sonnet (Codex, Antigravity), the scout runs on the session model.
+## Primary model
 
-For every other agent, never pick a weaker model to save time or cost; set depth with effort instead.
+1. Every agent file says `model: inherit`. The primary model defaults to the session model. Omit the model option when using the session model. For a named tier, pass the subagent alias from the table.
+2. When the session model ranks above Opus (for example, Fable or Mythos), ask once before starting the first agent that uses the primary model. Follow [asking-the-user.md](asking-the-user.md). Offer the primary fallback (recommended) and the session model. Use the primary fallback when the user accepts the recommendation or the harness has no way to ask. Use the same choice for primary-model work throughout the run.
+3. Use a model explicitly supplied in the command as given, for example with `--herdr <model>` or `/ssak-orchestrate <model>`.
+4. When the subagent tool has no model option, use the session model and skip the model question. Mention this in one line if the session model ranks above Opus.
+5. Herdr panes require `--model`. Pass the full model ID of the selected model unless the user supplied a model in the command.
+
+## Match the model to the task
+
+- Use the primary model for code writing (`ssak-worker`) and judgment (`ssak-reviewer`, `ssak-refuter`, and first-pass `ssak-verifier`). Use `effort` as the main control for depth.
+- Use the fast tier for `ssak-scout`. Its work is limited to locating code and the worker checks its map.
+- When the user asks for fast or low-cost mode, the fast tier can also handle mechanical work such as extracting log lines or running lightweight, non-runtime checks with explicit criteria. Keep interpretation of results and verification verdicts on the primary model.
+- If the harness lacks the fast tier or the subagent tool has no model option, use the session model for those tasks.
