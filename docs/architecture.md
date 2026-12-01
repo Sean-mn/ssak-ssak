@@ -27,11 +27,12 @@ Skills share scripts across folders: `ssak-contrib` uses `ssak-issue`'s
 | `ssak-scout` | ssak-issue (2+ issues) | Sonnet 5.5, passed by the skill / medium | no | Maps an issue to the files and functions it would change, so coupled issues go to one worker. |
 | `ssak-reviewer` | ssak-review (2+ PRs) | inherit / session | no | Reviews one PR in its worktree and returns the report. Starts without CLAUDE.md. |
 | `ssak-refuter` | ssak-review at `xhigh` | inherit / medium | no | Tries to disprove one Critical or High finding. Starts without CLAUDE.md. |
+| `ssak-debugger` | ssak-ci-doctor (multiple failing jobs or large logs) | inherit / medium | no | Finds and classifies the first real CI error for one failing job group. Starts without CLAUDE.md. |
 
 When an agent is not registered (e.g. in Codex), the skill reads the agent file and
 passes its instructions with the brief to a general-purpose subagent. Subagents cannot
 launch subagents, so the main agent runs every fan-out (scouts, workers, verifiers,
-refuters).
+refuters, debuggers).
 
 ## Where work happens
 
@@ -68,9 +69,13 @@ report, or with `--comment` one review per finding through `post-review.sh` → 
 summary, user confirms → `setup-fork.sh` → implement → verifier with the repo's rules →
 PR draft, user confirms → `open-pr.sh` opens a draft PR.
 
-**ssak-ci-doctor**: failing checks → annotations and logs → first real error of each →
-PR-caused, base already failing, flaky or config → suggested fix → for PR causes, user
-confirms → fix and a local commit on the PR branch (never pushed).
+**ssak-ci-doctor**: group failing checks by workflow and base job name → read annotations
+first → read logs from one or two representative jobs when needed → diagnose distinct
+groups in parallel with one read-only debugger per group, also used for one group with
+several jobs or a large log →
+skip logs for matrix jobs with the same confirmed error → report each cause as PR, Base,
+Flaky, Config or Unclear and suggest a fix → for PR causes, user confirms → fix and a
+local commit on the PR branch (never pushed).
 
 **ssak-respond**: `review-threads.sh` lists the unresolved review threads of the user's
 own PR → sort each into fix, already fixed, answer, decline or ask → plan, user
