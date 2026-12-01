@@ -207,6 +207,57 @@ check "local develop" "develop" "$(bash "$skills/ssak-issue/scripts/base-branch.
 git push -q origin develop 2>/dev/null
 check "remote develop first" "origin/develop" "$(bash "$skills/ssak-issue/scripts/base-branch.sh")"
 
+echo "# release-info.sh"
+releaseinfo="$skills/ssak-release/scripts/release-info.sh"
+release_repo="$tmp/release repo"
+git init -q "$release_repo"
+release_git() { git -C "$release_repo" "$@"; }
+release_info() { (cd "$release_repo" && bash "$releaseinfo" "$@"); }
+release_git commit -q --allow-empty -m "initial release"
+initial=$(release_git log -1 --format=%h)
+check "release info without a tag" "branch main
+dirty no
+last_tag none
+commit $initial initial release" "$(release_info)"
+
+release_git tag v1.2.3
+mkdir -p "$release_repo"/{docs,.github/workflows,.claude-plugin,.codex-plugin,.antigravity-plugin}
+touch "$release_repo"/{package.json,pyproject.toml,Cargo.toml,.claude-plugin/plugin.json,.codex-plugin/plugin.json,.antigravity-plugin/plugin.json}
+touch "$release_repo"/{docs/releasing.md,CHANGELOG.md,.github/workflows/release.yml,.github/workflows/ci.yml,.github/release-notes.sh}
+release_git add .
+release_git commit -qm "feat: add release files"
+feature=$(release_git log -1 --format=%h)
+release_git tag nightly
+release_git tag v1.2.04
+release_git commit -q --allow-empty -m "fix: correct release notes"
+fix=$(release_git log -1 --format=%h)
+release_files="version_file package.json
+version_file pyproject.toml
+version_file Cargo.toml
+version_file .claude-plugin/plugin.json
+version_file .codex-plugin/plugin.json
+version_file .antigravity-plugin/plugin.json
+release_doc docs/releasing.md
+release_doc CHANGELOG.md
+release_doc .github/workflows/release.yml
+release_doc .github/release-notes.sh"
+check "release info reports files and commits since the semver tag" "branch main
+dirty no
+last_tag v1.2.3
+$release_files
+commit $fix fix: correct release notes
+commit $feature feat: add release files" "$(release_info)"
+
+echo untracked > "$release_repo/untracked"
+check "release info reports dirty and honors a since-ref from a subdirectory" "branch main
+dirty yes
+last_tag v1.2.3
+$release_files
+commit $fix fix: correct release notes" \
+  "$(cd "$release_repo/docs" && bash "$releaseinfo" HEAD~1)"
+release_info --bad-ref >/dev/null 2>&1
+check "release info rejects invalid refs" "2" "$?"
+
 echo "# release-notes.sh"
 notes="$skills/../.github/release-notes.sh"
 git tag v0.0.1

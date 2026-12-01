@@ -91,6 +91,12 @@ On rework, a fresh verifier uses the previous PASS evidence, FAIL reasons and re
 range. It checks the fixes and the rework diff for regressions, runs affected checks,
 and reruns the full suite when the changed runtime logic requires it.
 
+**ssak-release**: `release-info.sh` reads the worktree, reachable semver tags, commits,
+version manifests and release files → version and grouped notes draft, user confirms →
+release branch, approved version and changelog changes, repo checks, local commit →
+with `--pr`, user separately approves the push and draft PR through `open-pr.sh`.
+The skill never tags, publishes or merges.
+
 **ssak-ci-doctor**: failing checks → annotations and logs → first real error of each →
 PR-caused, base already failing, flaky or config → suggested fix → for PR causes, user
 confirms → fix and a local commit on the PR branch (never pushed).
@@ -130,7 +136,7 @@ them:
 - `post-replies.sh` replies only in unresolved review threads of the user's own open
   PR, never twice in a row in one thread, and refuses a reply that names a commit not
   on the PR yet. It never pushes and never resolves a thread.
-- `open-pr.sh` pushes `ssak/contrib-<n>` only to the fork, and an ssak-issue branch only to
+- `open-pr.sh` pushes `ssak/contrib-<n>` only to the fork, and an issue or release branch only to
   the repo itself and never as its base or default branch. It never force-pushes and
   always opens a draft. Run again, it pushes to the user's open PR from that branch
   instead of opening a second one, and refuses when the open PR is someone else's.
