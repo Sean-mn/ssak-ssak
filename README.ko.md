@@ -2,7 +2,7 @@
 
 # ssak-ssak
 
-Claude Code, Codex, Antigravity용 개인 스킬 하네스: 이슈 작업, PR 리뷰, 오픈소스 기여, 정리.
+Claude Code, Codex, Antigravity용 개인 스킬 하네스: 이슈 작업, 초안 PR 생성, PR 리뷰, 오픈소스 기여, 정리.
 
 [![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FSean-mn%2Fssak-ssak%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=blue)](.claude-plugin/plugin.json)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#claude-code)
@@ -47,6 +47,7 @@ agy plugin install ./ssak-ssak
 |---|---|
 | `/ssak-issue <issue#> [issue#...]` | GitHub 이슈를 작업하고 검증 에이전트가 확인해요. 2개 이상이면 이슈별 worktree에서 병렬로 작업해요. 먼저 정찰 에이전트가 이슈마다 건드릴 파일을 찾아서, 겹치는 이슈는 한 워커에게 맡겨요. 서로 의존하는 이슈(GitHub "blocked by" 링크나 "depends on #N")는 쌓인 브랜치에서 순서대로 작업하고, 이번 실행에 없는 열린 의존 이슈가 있으면 먼저 물어봐요. 작업 전에 이슈마다 요약과 작업 방식을 보여주고, 승인하면 시작해요. |
 | `/ssak-issue <issue#>... --pr` | 같은 작업 후 검증을 통과한 이슈마다 PR 초안을 보여주고, 승인하면 draft PR로 열어요. |
+| `/ssak-pr [--base <branch>] [--stack <branch>...]` | 현재 브랜치의 PR 초안을 보여줘요. 스택을 지정하면 하위 브랜치부터 하나씩 초안을 보여줘요. 재사용한 검증 결과를 알려주고, 승인하면 draft PR로 열어요. |
 | `/ssak-issue --find` | 아무도 맡지 않은 열린 이슈를 보여줘요. |
 | `/ssak-issue <issue#> <issue#>... --herdr [model] [effort]` | 같은 작업을 하되, 워커마다 Herdr에 Claude Code 창을 따로 띄워서 직접 보고 끼어들 수 있어요. effort를 빼면 메인 에이전트가 이슈 난이도를 보고 이슈마다 골라요. |
 | `/ssak-issue <issue#> <issue#>... --headless [model] [effort]` | 같은 작업을 하되, 워커마다 창 없이 백그라운드 `claude -p` 세션으로 돌려요. 워커는 명령을 내린 세션의 권한 모드와 허용 규칙을 그대로 따르고, 허용되지 않은 명령을 만나면 그 이슈는 BLOCKED로 끝나요. Claude Code CLI가 필요해요. |

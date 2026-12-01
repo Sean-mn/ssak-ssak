@@ -163,8 +163,8 @@ check "bump outside a release" "1" "$(t "chore: release 0.10.0" 0.9.0 0.10.0)"
 mkdir "$tmp/bin2" && cat > "$tmp/bin2/gh" <<'EOF'
 #!/bin/sh
 case "$*" in
-  "api user"*) echo me ;;
-  "repo view me/"*) echo "${STUB_PARENT:-other/repo}" ;;
+  "api user"* | "api --hostname github.com user"*) echo me ;;
+  "repo view me/"* | "repo view github.com/me/"*) echo "${STUB_PARENT:-other/repo}" ;;
   "repo view"*) echo "${STUB_DEFAULT_BRANCH:-main}" ;;
   "repo set-default"*) ;;
   "label list"*) printf '%s' "${STUB_LABELS:-}" ;;
@@ -265,35 +265,82 @@ echo "# open-pr.sh"
 openpr="$skills/ssak-contrib/scripts/open-pr.sh"
 git init -q --bare "$tmp/me/repo.git"
 git clone -q --bare "$tmp/origin.git" "$tmp/other/repo.git" 2>/dev/null
-git remote add fork "$tmp/me/repo.git"
-git remote add upstream "$tmp/other/repo.git"
-git branch -q ssak/contrib-5
+prrepo="$tmp/pr-repo"
+git clone -q "$tmp/origin.git" "$prrepo"
+git -C "$prrepo" remote set-url origin https://github.com/other/repo.git
+git -C "$prrepo" remote add fork git@github.com:me/repo.git
+git -C "$prrepo" branch -q ssak/contrib-5
+git -C "$prrepo" branch -q next
 echo body > "$tmp/body.md"
-op() { stub bash "$openpr" "$repo" "$1" "$2" other/repo main "a title" "$tmp/body.md" 2>/dev/null; echo "$?"; }
-check "refuses upstream" "2" "$(op upstream ssak/contrib-5)"
-check "refuses a non-contrib branch" "2" "$(op fork main)"
+STUB_FORK=$(git -C "$tmp/me/repo.git" rev-parse --absolute-git-dir)
+STUB_TARGET=$(git -C "$tmp/other/repo.git" rev-parse --absolute-git-dir)
+export STUB_FORK STUB_TARGET
+op() (
+  # Let the guard inspect GitHub URLs. Route the actual push to offline fixtures.
+  git() {
+    if [ "${3:-}" = push ]; then
+      GIT_ALLOW_PROTOCOL='file' command git \
+        -c "url.$STUB_TARGET.insteadOf=https://github.com/other/repo.git" \
+        -c "url.$STUB_FORK.insteadOf=git@github.com:me/repo.git" "$@"
+    else
+      command git "$@"
+    fi
+  }
+  export -f git
+  local remote=$1 branch=$2 base=$3; shift 3
+  stub bash "$openpr" "$prrepo" "$remote" "$branch" other/repo "$base" "a title" "$tmp/body.md" "$@" 2>/dev/null
+  echo "$?"
+)
+check "refuses upstream" "2" "$(op origin ssak/contrib-5 main)"
+check "refuses a same-name repo that is not a fork" "2" "$(STUB_PARENT=other/another op fork ssak/contrib-5 main)"
+check "refuses the contrib branch when it is the default" "2" "$(STUB_DEFAULT_BRANCH=ssak/contrib-5 op fork ssak/contrib-5 main)"
 check "pushes to the fork, opens a draft" "https://github.com/other/repo/pull/9
-0" "$(op fork ssak/contrib-5)"
+0" "$(op fork ssak/contrib-5 main)"
 check "draft with fork head" "1" "$(grep -c -- '--draft --base main --head me:ssak/contrib-5' "$STUB_LOG")"
-check "branch on the fork" "$(git rev-parse ssak/contrib-5)" "$(git -C "$tmp/me/repo.git" rev-parse ssak/contrib-5)"
-git branch -q feat/x
-check "issue branch: refuses another repo's remote" "2" "$(op fork feat/x)"
-check "issue branch: refuses the default branch" "2" "$(op upstream main)"
-check "issue branch: refuses a missing branch" "2" "$(op upstream feat/none)"
-check "issue branch: pushes to the repo, opens a draft" "https://github.com/other/repo/pull/9
-0" "$(op upstream feat/x)"
+check "branch on the fork" "$(git -C "$prrepo" rev-parse ssak/contrib-5)" "$(git -C "$tmp/me/repo.git" rev-parse ssak/contrib-5)"
+git -C "$prrepo" branch -q feat/x
+git -C "$prrepo" branch -q fix/x
+git -C "$prrepo" branch -q ssak/issue-2
+git -C "$prrepo" remote add spoof https://not-github.invalid/other/repo.git
+git -C "$prrepo" remote add override https://github.com/other/repo.git
+git -C "$prrepo" remote set-url --push override git@github.com:me/repo.git
+git -C "$prrepo" remote add multiple https://github.com/other/repo.git
+git -C "$prrepo" remote set-url --add --push multiple https://github.com/other/repo.git
+git -C "$prrepo" remote set-url --add --push multiple git@github.com:me/repo.git
+check "refuses another repo's remote" "2" "$(op fork feat/x main)"
+check "refuses the repo path on another host" "2" "$(op spoof feat/x main)"
+check "refuses a push URL that differs from the target repo" "2" "$(op override feat/x main)"
+check "refuses multiple push URLs" "2" "$(op multiple feat/x main)"
+check "refuses the default branch with a different base" "2" "$(op origin main next)"
+check "refuses a non-default base branch" "2" "$(op origin next next)"
+check "refuses a missing head branch" "2" "$(op origin feat/none main)"
+check "feat branch: pushes to origin, opens a draft" "https://github.com/other/repo/pull/9
+0" "$(op origin feat/x main --new-only)"
 check "draft with same-repo head" "1" "$(grep -c -- '--draft --base main --head feat/x ' "$STUB_LOG")"
-check "issue branch on the repo" "$(git rev-parse feat/x)" "$(git -C "$tmp/other/repo.git" rev-parse feat/x)"
-git commit -q --allow-empty -m more && git branch -q -f feat/x HEAD && git reset -q --hard HEAD~1
+check "feat branch on the repo" "$(git -C "$prrepo" rev-parse feat/x)" "$(git -C "$tmp/other/repo.git" rev-parse feat/x)"
+check "fix branch: opens a draft against the parent branch" "https://github.com/other/repo/pull/9
+0" "$(op origin fix/x feat/x --new-only)"
+check "stacked draft uses its immediate parent" "1" "$(grep -c -- '--draft --base feat/x --head fix/x ' "$STUB_LOG")"
+check "issue branch: pushes to origin, opens a draft" "https://github.com/other/repo/pull/9
+0" "$(op origin ssak/issue-2 main)"
+check "contrib name in new-only mode: opens a same-repo draft" "https://github.com/other/repo/pull/9
+0" "$(op origin ssak/contrib-5 main --new-only)"
+check "new-only mode uses the same-repo head" "1" "$(grep -c -- '--head ssak/contrib-5 ' "$STUB_LOG")"
+old_head=$(git -C "$prrepo" rev-parse feat/x)
+git -C "$prrepo" commit -q --allow-empty -m more && git -C "$prrepo" branch -q -f feat/x HEAD
 : > "$STUB_LOG"
+check "new-only mode refuses an existing PR" "2" "$(STUB_OPEN_PR='https://github.com/other/repo/pull/8 me' op origin feat/x main --new-only)"
+check "new-only mode leaves the existing PR's head alone" "$old_head" "$(git -C "$tmp/other/repo.git" rev-parse feat/x)"
 check "rerun: pushes to my open PR, opens none" "https://github.com/other/repo/pull/8
-0" "$(STUB_OPEN_PR='https://github.com/other/repo/pull/8 me' op upstream feat/x)"
+0" "$(STUB_OPEN_PR='https://github.com/other/repo/pull/8 me' op origin feat/x main)"
 check "rerun: no second PR" "" "$(cat "$STUB_LOG")"
-check "rerun: new commit on the repo" "$(git rev-parse feat/x)" "$(git -C "$tmp/other/repo.git" rev-parse feat/x)"
-check "refuses someone else's open PR from the branch" "2" "$(STUB_OPEN_PR='https://github.com/other/repo/pull/8 them' op upstream feat/x)"
+check "rerun: new commit on the repo" "$(git -C "$prrepo" rev-parse feat/x)" "$(git -C "$tmp/other/repo.git" rev-parse feat/x)"
+check "refuses someone else's open PR from the branch" "2" "$(STUB_OPEN_PR='https://github.com/other/repo/pull/8 them' op origin feat/x main)"
 
 echo "# setup-fork.sh"
 setupfork="$skills/ssak-contrib/scripts/setup-fork.sh"
+git remote add fork "$tmp/me/repo.git"
+git remote add upstream "$tmp/other/repo.git"
 bash "$setupfork" bad 1 >/dev/null 2>&1
 check "setup-fork rejects bad repo" "2" "$?"
 bash "$setupfork" other/repo abc >/dev/null 2>&1
