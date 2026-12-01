@@ -63,6 +63,7 @@ Update with `git pull`, then `agy plugin install ./ssak-ssak` again.
 | `/ssak-contrib <owner/repo> <issue#>` | Contributes to an open source repo by its rules and AI policy, then opens a draft PR after you approve. |
 | `/ssak-contrib <owner/repo> [--find]` | Lists beginner-friendly issues nobody has taken. A repo with no issue does the same. |
 | `/ssak-release [patch\|minor\|major\|<version>] [--pr]` | Prepares a release using the repo’s rules. Proposes a version, grouped notes and exact file changes before asking for approval. Creates a local release commit after approval. With `--pr`, asks separately before pushing the branch and opening a draft PR. |
+| `/ssak-retro [--scope repo\|skills\|session]` | Reviews observed rework, failures and blockers from the current session by default. Proposes specific changes to checks, repo rules or skills, and applies only the edits you approve. |
 | `/ssak-clean-up [id...]` | Removes worktrees, branches and leftover handoff files the skills left behind. Asks first. |
 
 In Claude Code a command may show as `/ssak-ssak:ssak-issue`. In Codex and Antigravity, ask by name, e.g. "use ssak-issue --find".

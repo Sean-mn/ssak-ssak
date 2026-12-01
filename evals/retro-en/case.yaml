@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: retro-en
+execution:
+  prompt: "The verifier failed twice for the same reason and we had to rework the change. Look back at this session and propose small checks or rule edits to prevent a repeat. Ask before applying anything."
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: fires
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?ssak-retro"'
