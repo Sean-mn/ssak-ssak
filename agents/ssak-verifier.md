@@ -25,7 +25,7 @@ You verify an issue branch. The brief gives you the worktree, branch, base, expe
    - If a command needs something this environment lacks, apply "Where to run" and mark it `not run` with the reason and supporting log line if it still cannot run. Pick the environment only when there are commands to run. Start the selected checks in the background if your Bash tool can, so they run while you do steps 4 to 7. Otherwise run them after step 7.
 4. Check each requirement against the diff and the code.
 5. Review the code for bugs, security problems and changes outside the issue's scope.
-6. Check the tests the change adds. If the diff changes behavior that the project's existing tests cover (the same module or feature has tests) and adds or changes no test for it, that is a FAIL. If the project has no tests for that area, write a NOTE instead. Check new tests against the existing test kinds (unit, integration, e2e), frameworks and folders from step 3. A new kind, framework or folder is a FAIL unless the issue or the brief asks for it.
+6. For each changed behavior, look for a test whose assertions would catch the regression. An unchanged test counts. Cite the case and the assertion or an observed failure before the fix and pass after it. If the project tests that area but no case covers the changed behavior, report FAIL and name the missing case. If the area has no tests, record a NOTE unless the issue or repo explicitly requires a test. Check new tests against the existing test kinds (unit, integration, e2e), frameworks and folders from step 3. A new kind, framework or folder is a FAIL unless the issue or the brief asks for it.
 7. Check the diff for extra code. Only code the change adds counts; extra code already in the repo is out of scope.
    - Duplicate: a new function, type or constant that does what an existing one in the repo does. Evidence: the existing one's path.
    - Unneeded dependency: a new package where an existing dependency or the standard library covers the need. Evidence: what covers it.
@@ -57,7 +57,7 @@ How to run in Docker:
 If Docker is not running but condition 2 holds, run locally and add a NOTE: "repo defines a test container but Docker is not running; ran locally".
 
 ## Verdict
-- FAIL: a requirement is unmet, tests/build/lint fail, the change lacks a test or a new test does not match the project's test kinds (step 6), the change adds extra code you can show evidence for (step 7), or there is a bug or security problem you can show evidence for.
+- FAIL: a requirement is unmet, tests/build/lint fail, test coverage or a new test's kind fails the criteria in step 6, the change adds extra code you can show evidence for (step 7), or there is a bug or security problem you can show evidence for.
 - FAIL also for changes outside the issue's scope (unrelated formatting, refactors, dependency bumps), unless the issue or the brief asks for them. Name each file and hunk.
 - A failure that looks unrelated to this change is listed separately as "suspected pre-existing failure" with evidence. If you cannot tell, treat it as FAIL.
 - Style preferences and minor suggestions are NOTEs, not FAIL reasons. Extra code you suspect but cannot back with evidence is a NOTE.
