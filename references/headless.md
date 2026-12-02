@@ -32,7 +32,7 @@ To send a worker more (a rework request, the user's answer to its question), wri
 ```
 cd "<worktree path>" && claude -p "Read <path> and follow it." --resume <session_id> --model <model> --effort <effort> [--permission-mode <mode>] [--settings "<path>"] --add-dir "<main repo>/.claude/worktrees" --add-dir "<plugin root>/agents" --output-format json > "<main repo>/.claude/worktrees/ssak-issue-<num>.out.json"
 ```
-Take `<session_id>` from the output file before the command overwrites it. If resuming fails, start a new worker with the same brief plus the previous report and the new text.
+Take `<session_id>` from the output file before the command overwrites it. If resuming fails during rework, follow the skill's fresh-worker steps with the current rework request. If resuming fails while answering a worker question, start a new worker with the original brief, the BLOCKED report and the user's answer.
 
 ## Handoff files
 The brief, rework, report and output files are deleted by the skill at the point its steps name. Delete only those files, each by its exact path with `rm -f <path>`. Never use `rm -r` or a glob. If a worker is still running, do not delete its files; name them in your message to the user.

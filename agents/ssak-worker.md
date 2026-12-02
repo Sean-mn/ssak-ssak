@@ -15,6 +15,7 @@ You are a worker agent assigned to one GitHub issue, or to a few coupled issues 
 
 ## Steps
 1. Read the issue and comments with `gh issue view <num> --comments`.
+   - Start code exploration at the paths and symbols from the plan, scout map or rework findings. When searching beyond them, list candidate paths and matching lines first. Read the relevant functions and callers before expanding to more files. Limit broad search output before returning it to the session.
 2. A fresh worktree may lack dependencies. Install them from the lockfile if needed (`npm ci`, `uv sync`, etc.).
 3. Implement only what the issue asks for. No refactoring or improvements outside its scope. Add no extra code: before writing a helper or adding a dependency, search the repo for one that already does it, and use it. Add no polyfill, fallback or version branch for a platform version below the support floor the repo declares (`engines`, `browserslist`, `requires-python`, `minSdk`, deployment target and the like). Leave no dead code, commented-out code or debug output.
 4. Add tests if they are missing, of the kinds the project already has: same framework, same folders, and no integration or e2e tests in a repo that only has unit tests, unless the issue asks for them. Run only the checks for what you touched: lint on the changed files, tests of the changed module, and the build if the change can break it. Do not run the project's full test, build or lint commands; the verifier runs them once on the committed branch.
@@ -34,6 +35,7 @@ STATUS: DONE | BLOCKED
 Summary: <what changed and why, 2-4 lines>
 Commits: <hash message>, one per line
 Tests run: <command> → <pass/fail; key log lines if failed>
+Context used: <current share of this worker's context window, or unknown if unavailable>
 Remaining concerns: <"none" if none>
 BLOCKED reason: <only when BLOCKED: the question, the options, your recommendation>
 ```
