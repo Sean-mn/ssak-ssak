@@ -65,17 +65,16 @@ The main agent does this read-only and suggests how to hand the spec to
 `/ssak-issue` or start implementation.
 
 **ssak-issue**, two or more issues: check dependencies ("blocked by" links, "depends on
-#N") → scout each issue → group coupled and dependent issues → plan per issue,
-user confirms → one worker per group in parallel → a fresh verifier per issue → up to 2 reworks on FAIL →
+#N") → scout each issue → group coupled and dependent issues → show each plan and settle any open decisions → one worker per group in parallel → a fresh verifier per issue → up to 2 reworks on FAIL →
 release each eligible worktree, keep branches → with `--pr`, PR drafts, user confirms → `open-pr.sh`
 opens a draft PR per PASS issue → final report. With one issue the main agent does the
-work itself, after the same plan and yes, and still runs a verifier. With `--headless`, workers run as background `claude -p` sessions that
+work itself, with the same planning step, and still runs a verifier. With `--headless`, workers run as background `claude -p` sessions that
 follow the calling session's permissions. Verifiers stay subagents either way. The
 worker (or the main agent with one issue) runs checks scoped to the files or modules it touched.
 Implementation workers start with matching paths and lines, then inspect relevant functions and callers.
 For rework, a worker at or above half its context window, or with unknown usage, hands the issue
 to a fresh session in the same worktree. The handoff carries the starting commit, approved
-decisions and verifier findings. The approved plan lists observable completion criteria.
+decisions and verifier findings. The plan lists observable completion criteria.
 For shared behavior, the verifier checks the items on a final branch that contains all
 verified prerequisite commits. An independent worktree can be released after its own
 verification and rework. A prerequisite also waits until each direct dependent contains
@@ -119,7 +118,7 @@ verifier with the repo's rules and approved Dev commands → PR draft, user conf
 test, build and lint commands, declared support floors, and existing test kinds and
 folders once and passes them to the verifier. The verifier uses `verify-preflight.sh`
 to confirm the committed head, refuse tracked worktree changes, check for conflicts with the latest base, summarize the
-diff, flag added debug leftovers and list root support-floor files. The verifier runs
+diff, flag added debug leftovers and list root support-floor files. The verifier checks that test assertions cover the changed behavior and credits existing regression tests. It runs
 the applicable full checks on the committed branch. It skips the full test suite,
 build and dependency installation for non-runtime changes. Each Docker verification uses its own
 Compose project and build tag, including concurrent attempts for the same issue.
