@@ -442,6 +442,8 @@ case "$*" in
   "pr view"*) echo "$STUB_HEAD" ;;
   "pr create"*) echo "$*" > "$STUB_LOG"; echo https://github.com/other/repo/pull/9 ;;
   "pr list"*) printf '%s' "${STUB_OPEN_PR:-}" ;;
+  "api graphql --paginate"*'reviews(first: 100, after: $endCursor)'*) printf '%s' "${STUB_PRIOR_REVIEWS:-}" ;;
+  "api graphql --paginate"*'reviewThreads(first: 100, after: $endCursor)'*) printf '%s' "${STUB_PRIOR_THREADS:-}" ;;
   "api graphql"*pullRequest*) printf '%s\n' "${STUB_GRAPHQL:-none}" ;;
   *"-X POST"*) echo "$*" >> "${STUB_POSTS:-/dev/null}"; echo https://github.com/o/r/pull/7#pullrequestreview-1 ;;
   "api repos/other/repo/contents/"*".md"*) echo "rule text" ;;
@@ -493,6 +495,12 @@ prior="$skills/ssak-review/scripts/prior-review.sh"
 bash "$prior" abc >/dev/null 2>&1
 check "rejects non-number" "2" "$?"
 check "asks GitHub for the PR's reviews" "none" "$(stub bash "$prior" 7)"
+
+check "includes earlier pages and selects the last submitted review" "reviewed bbb new
+comment open current a:1 u1 | first
+comment resolved current b:2 u2 | last" "$(STUB_PRIOR_REVIEWS='reviewed aaa old
+reviewed bbb new' STUB_PRIOR_THREADS='comment open current a:1 u1 | first
+comment resolved current b:2 u2 | last' stub bash "$prior" 7)"
 
 echo "# review-threads.sh, post-replies.sh"
 threads="$skills/ssak-respond/scripts/review-threads.sh"
@@ -777,12 +785,13 @@ if gh auth status >/dev/null 2>&1; then
        "comments": {"nodes": [{"url": "u/c2", "body": "gone", "author": {"login": "me"}}]}},
       {"isResolved": false, "isOutdated": false, "path": "a.ts", "line": 3, "originalLine": 3,
        "comments": {"nodes": [{"url": "u/c3", "body": "theirs", "author": {"login": "them"}}]}}]}}}}}'
-  check "prior review: my last review and my threads" "reviewed bbb u/new
+  check "prior review: my last review and my threads" "reviewed aaa u/old
+reviewed bbb u/new
 comment open current a.ts:12 u/c1 | **[High] x** breaks
-comment resolved outdated b c.ts:7 u/c2 | gone" "$(gh api rate_limit --jq "$data | $PRIOR_JQ")"
+comment resolved outdated b c.ts:7 u/c2 | gone" "$(gh api rate_limit --jq "$data | ($REVIEWS_JQ), ($REVIEW_THREADS_JQ)")"
   # In a variable first: bash 3.2 brace-expands {a, b} written inside "$(... "...")"
   data='{"data": {"viewer": {"login": "me"}, "repository": {"pullRequest": {"reviews": {"nodes": []}, "reviewThreads": {"nodes": []}}}}}'
-  check "prior review: nothing of mine" "none" "$(gh api rate_limit --jq "$data | $PRIOR_JQ")"
+  check "prior review: no matching nodes" "" "$(gh api rate_limit --jq "$data | ($REVIEWS_JQ), ($REVIEW_THREADS_JQ)")"
   data='[{"filename": "a.ts", "patch": "@@ -1,3 +1,4 @@ f\n x\n+y\n@@ -20 +21 @@\n-a\n+b"},
     {"filename": "b c.ts", "patch": "@@ -5,2 +4,0 @@\n-a\n-b"}, {"filename": "img.png"}]'
   check "diff hunks: first and last new-file line" "$(printf 'a.ts\t1\t4\na.ts\t21\t21\nb c.ts\t4\t3')" \
