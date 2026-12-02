@@ -141,7 +141,8 @@ Copy this checklist into your reply and tick it as you go:
    - If the worker reports `BLOCKED`, that issue ends there without verification.
    - If the worker reports `DONE`, launch `ssak-verifier` (`../../agents/ssak-verifier.md`) with the "Verifier brief" and cached repo context.
 6. If verification returns `FAIL`, request a rework.
-   - Send the "Rework request" to the same worker with a message tool (`SendMessage` / `send_message`). If unavailable, start a new worker on the same model and include the previous worker's report.
+   - Use the worker's current context usage from the harness or its latest report. Reuse a reachable worker below half its context window. At half or more, or if the usage or worker is unavailable, start a fresh worker on the same model and effort in the existing issue worktree, with no inherited conversation. Give it the worker instructions and the self-contained "Rework request" from `references/templates.md`. Use that request for a resumed worker too.
+   - Hand off only the failed issue. Keep any other assignments with their coupled worker. Start the replacement after the previous worker has finished writing in this issue's worktree.
    - After the rework, launch a fresh verifier with the delta context from "Verification context".
    - At most 2 reworks per issue. If the third verification still fails, the issue ends as FAIL.
 7. When every issue is finished:
@@ -164,7 +165,7 @@ Same steps as "Two or more issues", but each worker is a separate Claude Code se
   1. Write the "Herdr worker brief" from `references/templates.md` to `.claude/worktrees/ssak-issue-<num>.brief.md`. That folder is git-excluded by `make-worktrees.sh`.
   2. Start it and prompt `Read <brief path> and follow it.`, as in "Starting and prompting an agent". The model is the one given after `--herdr` for every group; without one, the full model ID from `../../references/agent-model.md`. The effort is the one given after `--herdr`; without one, the group's pick from "Agent model and worker effort", or the user's answer.
 - Step 5, waiting: wait on each worker as in "Watching". On `idle`/`done`, the report is `.claude/worktrees/ssak-issue-<num>.report.md`; if it is missing, read the pane, and if the worker is still mid-task wait again.
-- Step 6, rework: delete the old report file, then send the "Rework request" as a prompt, written first to `.claude/worktrees/ssak-issue-<num>.rework.md`, like the brief.
+- Step 6, rework: record the old report's context usage before deleting the report. Write the "Rework request" to `.claude/worktrees/ssak-issue-<num>.rework.md`. For a fresh worker under step 6, wrap that request in the Herdr worker brief in place of the implementation task. Start a new pane in the issue worktree as in "When panes come one at a time", named `issue-<num>-rework-<k>`. Otherwise send the request to the existing pane. Use the issue's report path in both cases.
 - Step 7, before removing worktrees: close each pane this run started ("Closing"), since a session still sitting in a worktree keeps it from being removed. After the final report, delete every issue's brief, rework and report files, including issues that ended `BLOCKED` or `FAIL` and worktrees that `cleanup.sh` kept, as in "Handoff files".
 
 ## Headless workers (`--headless`)
@@ -172,7 +173,7 @@ Same steps as "Two or more issues", but each worker is a separate `claude -p` se
 - Step 3, plan: with the plan, say which permission mode the workers get (this session's, as in "Permissions" there), and when that mode can deny commands, that a worker may end `BLOCKED` on one.
 - Step 4, launch: for each group, write the "Headless worker brief" from `references/templates.md` to `.claude/worktrees/ssak-issue-<num>.brief.md`, then start it as in "Starting a worker", all in parallel. Model and effort are picked as in "Herdr workers".
 - Step 5, waiting: wait as in "Waiting". The report is `.claude/worktrees/ssak-issue-<num>.report.md`; if it is missing, the worker stopped early: read `.result` and `.permission_denials` of its output file and treat the issue as `BLOCKED` with that reason. When it stopped on a question, ask the user as in "Asking the user" and send the answer as in "Resuming".
-- Step 6, rework: delete the old report file, write the "Rework request" to `.claude/worktrees/ssak-issue-<num>.rework.md`, and send it as in "Resuming".
+- Step 6, rework: record the old report's context usage before deleting the report. Write the "Rework request" to `.claude/worktrees/ssak-issue-<num>.rework.md`. For a fresh worker under step 6, wrap the request in the Headless worker brief in place of the implementation task and use "Starting a worker" with that file and the same permission settings. Otherwise use "Resuming".
 - Step 7: after the final report, delete every issue's brief, rework, report and output files as in "Handoff files" there.
 
 ## Rules

@@ -24,9 +24,18 @@ Map issue #<num> to the code it would change.
 Answer in your defined report format.
 ```
 
+## Instructions to include in every worker brief
+
+Copy these instructions into each implementation and rework prompt, including prompts sent directly to a separate session.
+
+> Start with the paths and symbols in the plan, scout map or FAIL findings. For an unfamiliar area, list candidate paths and matching lines first. Read the relevant functions and callers, then widen the search only when those reads leave a question open. Limit broad tool output before it enters the conversation.
+>
+> In your report, include the fraction of this session's context window used if the harness shows it, or `unknown` otherwise.
+
 ## Worker brief (ssak-worker)
 ```
 Work on issue #<num>.
+<instructions above>
 - worktree: <worktree path>  (do all work inside it)
 - branch: <branch>  (base: <base>)
 - commit format: <the repo's commit format, e.g. fix(api): <summary> (#<num>)>
@@ -43,6 +52,7 @@ Implement it, commit, then answer in your defined report format.
 ## Coupled worker brief (ssak-worker)
 ```
 Work on coupled issues #<num>, #<num>... in this order. <why they are coupled, one line>
+<instructions above>
 - #<num>: worktree <worktree path>, branch <branch>, base <base>
 - #<num>: worktree <worktree path>, branch <branch>, base <base or "stacked on <earlier branch>">
 Commit format: <the repo's commit format, e.g. fix(api): <summary> (#<num>)>
@@ -97,8 +107,13 @@ Verify issue #<num>.
 
 ## Rework request (to ssak-worker)
 ```
-Verification FAILED (rework <k>/2). Fix the FAIL reasons in the verifier report below, commit as a new commit, and report again in the same format.
-<full verifier report>
+Rework #<num> (attempt <k>/2).
+<instructions above>
+- Existing worktree: <absolute path>, branch: <branch>, base: <base>, starting HEAD: <SHA supplied for verification>
+- Approved plan and user decisions: <for this issue, including later decisions>
+- FAIL findings: <each failure, its evidence, relevant path:line or symbol, and failing check if any>
+- Commit format: <repo format>
+Confirm the branch and HEAD before editing. Report BLOCKED if either differs. Fix the findings in this worktree, run the scoped checks, make a new commit and return your worker report.
 ```
 
 ## PR body (`--pr`, only when the repo has no PR template)
