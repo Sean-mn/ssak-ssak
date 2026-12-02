@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Push a branch and open a draft PR on github.com for ssak-contrib, ssak-issue --pr or ssak-pr.
-# Usage: open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> [--new-only]
+# Usage: open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> <approved-head> [--new-only]
 # Refuses (exit 2) the base or default branch, an unexpected push URL, or someone else's open PR.
 # ssak/contrib-<n> pushes to my fork for another owner's repo. Other branches push to the repo itself.
 # --new-only requires a same-repo head and refuses any open PR from that head. Never force-pushes.
@@ -8,11 +8,11 @@
 # Requires: bash, git, gh signed in (gh auth login).
 set -euo pipefail
 
-path=${1:-}; remote=${2:-}; branch=${3:-}; repo=${4:-}; base=${5:-}; title=${6:-}; body=${7:-}; mode=${8:-}
+path=${1:-}; remote=${2:-}; branch=${3:-}; repo=${4:-}; base=${5:-}; title=${6:-}; body=${7:-}; approved=${8:-}; mode=${9:-}
 [[ "$repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] && git check-ref-format --branch "$branch" >/dev/null 2>&1 &&
   git check-ref-format "refs/heads/$base" && [ -n "$title" ] && [ -f "$body" ] && [ -d "$path" ] &&
-  { [ "$#" = 7 ] || { [ "$#" = 8 ] && [ "$mode" = --new-only ]; }; } ||
-  { echo "usage: $0 <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> [--new-only]" >&2; exit 2; }
+  { [ "$#" = 8 ] || { [ "$#" = 9 ] && [ "$mode" = --new-only ]; }; } ||
+  { echo "usage: $0 <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> <approved-head> [--new-only]" >&2; exit 2; }
 git -C "$path" show-ref -q --verify "refs/heads/$branch" || { echo "no local branch $branch" >&2; exit 2; }
 
 body="$(cd "$(dirname "$body")" && pwd)/$(basename "$body")"  # absolute: gh runs from <path>
@@ -59,6 +59,11 @@ if [ -n "$open" ] && [ "$(lc "${open#* }")" != "$(lc "$me")" ]; then
   echo "refused: ${open%% *} is ${open#* }'s open PR from $branch" >&2; exit 2
 fi
 
-GIT_TERMINAL_PROMPT=0 git -C "$path" push -q -u --no-follow-tags -- "$remote" "refs/heads/$branch:refs/heads/$branch" >&2
+current=$(git -C "$path" rev-parse --verify "refs/heads/$branch^{commit}")
+[ "$approved" = "$current" ] || { echo "refused: $branch changed or approval SHA is invalid: approved $approved, current $current" >&2; exit 2; }
+GIT_TERMINAL_PROMPT=0 git -C "$path" push -q --no-follow-tags -- "$remote" "$approved:refs/heads/$branch" >&2
+# A push from a raw OID cannot establish tracking with -u.
+git -C "$path" branch --set-upstream-to="$remote/$branch" -- "$branch" >&2 ||
+  echo "pushed $approved but could not set the upstream for $branch" >&2
 if [ -n "$open" ]; then echo "already open, pushed to it" >&2; echo "${open%% *}"; exit 0; fi
 (cd "$path" && gh pr create -R "$target" --draft --base "$base" --head "$head" --title "$title" --body-file "$body")

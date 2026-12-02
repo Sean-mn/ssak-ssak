@@ -24,7 +24,7 @@ Paths below are relative to this skill's base directory (shown when the skill lo
 - `references/templates.md`: the plan shown before any work, agent briefs and the final report format.
 - `../ssak-clean-up/scripts/cleanup.sh remove --keep-branch issue-<num>...`: removes finished worktrees, keeps the branches.
 - `../../references/headless.md`: how to start, wait on and resume background `claude -p` workers, for `--headless`.
-- `../ssak-contrib/scripts/open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file>`: pushes a branch and opens a draft PR, for `--pr`; when you already have an open PR from the branch, it pushes to it and prints its URL instead. Refuses (exit 2) a remote that is not `<owner/repo>` and the base or default branch, never force-pushes, prints the PR URL.
+- `../ssak-contrib/scripts/open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> <approved-head>`: pushes a branch and opens a draft PR, for `--pr`; when you already have an open PR from the branch, it pushes to it and prints its URL instead. Refuses (exit 2) a remote that is not `<owner/repo>` and the base or default branch, never force-pushes, prints the PR URL.
 
 ## Subagents
 `../../agents/ssak-worker.md`, `../../agents/ssak-verifier.md` and `../../agents/ssak-scout.md` define the three subagents: the worker and scout for two or more issues, the verifier for every issue:
@@ -165,7 +165,7 @@ Only PASS issues get a PR; name the FAIL and BLOCKED ones that got none.
 1. Title: the repo's PR title format (CONTRIBUTING.md, a PR title check in `.github/workflows/`), otherwise the "Commit format". Body: the repo's PR template (`.github/PULL_REQUEST_TEMPLATE.md` or similar) filled in, otherwise the "PR body" in `references/templates.md`. Include `Closes #<num>`. Write it to `.claude/worktrees/ssak-issue-<num>.pr.md`.
 2. Base: the base ref without its remote (`origin/main` → `main`). A stacked issue's base is the earlier issue's branch, so open the earlier PR first; if the earlier issue gets no PR, neither does the stacked one.
 3. Include the applicable completion checklists in each PR body's testing section. Show every "PR draft" from `references/templates.md` at once and ask whether to push and open them. Open nothing without a yes; the user may drop some or ask for changes.
-4. For each approved one, from the main checkout: `bash <skill dir>/../ssak-contrib/scripts/open-pr.sh "$(git rev-parse --show-toplevel)" origin <branch> <owner/repo> <base> "<title>" <body file>`, with `<owner/repo>` from `gh repo view --json nameWithOwner -q .nameWithOwner`. If it refuses (exit 2), report why and do not push another way.
+4. For each approved one, from the main checkout: `bash <skill dir>/../ssak-contrib/scripts/open-pr.sh "$(git rev-parse --show-toplevel)" origin <branch> <owner/repo> <base> "<title>" <body file> <approved-head>`, with `<owner/repo>` from `gh repo view --json nameWithOwner -q .nameWithOwner`. If it refuses (exit 2), report why and do not push another way.
 5. Delete the body files. Put each PR URL in the report.
 
 ## Headless workers (`--headless`)

@@ -15,7 +15,7 @@ Paths below are relative to this skill's base directory (shown when the skill lo
 - `../ssak-issue/scripts/find-issues.sh <owner/repo> --beginner`: lists open beginner-labeled issues grouped as FREE, CLAIMED, NOT READY and TAKEN. Both scripts source `../ssak-issue/scripts/common.sh`.
 - `../ssak-issue/scripts/verify-preflight.sh <worktree> <base> [expected-head]`: reports the head, base merge status, diff counts, added debug leftovers and root support-floor files. Refuses an unexpected head (exit 2).
 - `scripts/setup-fork.sh <owner/repo> <issue#> [base-branch]`: forks if needed, clones or reuses a clone, and creates `ssak/contrib-<issue#>`. Prints `fork`, `push-remote`, `base`, `path`, `branch` lines. Exit 3 means the clone has uncommitted changes.
-- `scripts/open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file>`: pushes the branch to the fork and opens a draft PR, the only way this skill pushes or opens PRs. When you already have an open PR from the branch, it pushes to it and prints its URL instead. Refuses (exit 2) to push to upstream, never force-pushes, prints the PR URL.
+- `scripts/open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> <approved-head>`: pushes the branch to the fork and opens a draft PR, the only way this skill pushes or opens PRs. When you already have an open PR from the branch, it pushes to it and prints its URL instead. Refuses (exit 2) to push to upstream, never force-pushes, prints the PR URL.
 - `references/rules-checklist.md`: which rules to extract and when to stop.
 - `references/templates.md`: pre-flight summary, verifier brief, PR body, PR draft and final report.
 - `../../references/agent-model.md`: which model every agent runs on; ask first when the session model is above Opus.
@@ -77,7 +77,7 @@ Run `setup-fork.sh <owner/repo> <issue#> [base-branch]`, passing the target bran
 2. Show the "PR draft" from `references/templates.md` and ask whether to push and open it. If the user wants changes: wording → back to 6.1; code → back to 4, then 5.
 3. On yes, write the body to a temp file and run:
    ```
-   bash <skill dir>/scripts/open-pr.sh <path> <push-remote> <branch> <owner/repo> <base branch> "<title>" <body file>
+   bash <skill dir>/scripts/open-pr.sh <path> <push-remote> <branch> <owner/repo> <base branch> "<title>" <body file> <approved-head>
    ```
    `<base branch>` is the `base` line from `setup-fork.sh` without the remote (`upstream/main` → `main`). On exit 2, tell the user why it refused and stop.
 4. Finish with the "Final report". If a verifier FAIL reason was not covered by the brief, the repo's rules or `references/rules-checklist.md`, propose one new rule for it at the end and add it only after the user approves.
