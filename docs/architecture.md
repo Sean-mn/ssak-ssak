@@ -48,7 +48,7 @@ refuters, security reviewers, debuggers and simplifiers).
 | ssak-issue | `.claude/worktrees/ssak-issue-<n>` on the repo's branch convention (default `ssak/issue-<n>`) | `make-worktrees.sh` | `cleanup.sh remove --keep-branch issue-<n>` |
 | ssak-pr | Current worktree and existing local branches | | |
 | ssak-review | `.claude/worktrees/ssak-review-<pr>`, detached at the PR head | `pr-worktree.sh` | `cleanup.sh remove review-<pr>` |
-| ssak-contrib | a clone next to the current repo (or the current repo if it already is one), branch `ssak/contrib-<n>` | `setup-fork.sh` | `/ssak-clean-up` run inside that clone |
+| ssak-contrib | a clone next to the current repo (or the current repo if it already is one), an approved branch (default `ssak/contrib-<n>`) | `setup-fork.sh` | `/ssak-clean-up` run inside that clone for default names; custom branches remain with the user |
 | ssak-conflict | the current worktree on a clean, attached branch | existing worktree | kept |
 | ssak-deslop | current worktree and branch | existing worktree | left in place |
 
@@ -198,7 +198,7 @@ them:
   scan time. The scan uses temporary Git objects and skips fetching. The backup
   creates a local ref under `refs/ssak/conflict-backup/`. The resolution check
   finds unmerged index entries and markers in staged and working-tree files.
-- `open-pr.sh` checks the branch tip against the approved full SHA and pushes that immutable commit. It checks the effective push URL and accepts exactly one for the target
+- Every draft path checks the actual branch name and every outgoing commit against declared project conventions before approval. `open-pr.sh` checks the branch tip against the approved full SHA and pushes that immutable commit. It checks the effective push URL and accepts exactly one for the target
   GitHub repository. `ssak-contrib` uses a verified fork for contributions to another
   owner's repo. The script refuses base and default branches and always creates
   draft PRs with regular pushes. By default it reuses a user's own open PR. With

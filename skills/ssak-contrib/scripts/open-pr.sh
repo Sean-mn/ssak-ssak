@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Push a branch and open a draft PR on github.com for ssak-contrib, ssak-issue --pr or ssak-pr.
-# Usage: open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> <approved-head> [--new-only]
+# Usage: open-pr.sh <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> <approved-head> [--new-only|--contrib]
 # Refuses (exit 2) the base or default branch, an unexpected push URL, or someone else's open PR.
-# ssak/contrib-<n> pushes to my fork for another owner's repo. Other branches push to the repo itself.
+# --contrib (or a legacy ssak/contrib-<n> branch) pushes to my fork for another owner's repo. Other branches push to the repo itself.
 # --new-only requires a same-repo head and refuses any open PR from that head. Never force-pushes.
 # Output: the PR URL.
 # Requires: bash, git, gh signed in (gh auth login).
@@ -11,8 +11,8 @@ set -euo pipefail
 path=${1:-}; remote=${2:-}; branch=${3:-}; repo=${4:-}; base=${5:-}; title=${6:-}; body=${7:-}; approved=${8:-}; mode=${9:-}
 [[ "$repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] && git check-ref-format --branch "$branch" >/dev/null 2>&1 &&
   git check-ref-format "refs/heads/$base" && [ -n "$title" ] && [ -f "$body" ] && [ -d "$path" ] &&
-  { [ "$#" = 8 ] || { [ "$#" = 9 ] && [ "$mode" = --new-only ]; }; } ||
-  { echo "usage: $0 <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> <approved-head> [--new-only]" >&2; exit 2; }
+  [[ "$#:$mode" = 8: || "$#:$mode" = 9:--new-only || "$#:$mode" = 9:--contrib ]] ||
+  { echo "usage: $0 <path> <push-remote> <branch> <owner/repo> <base-branch> <title> <body-file> <approved-head> [--new-only|--contrib]" >&2; exit 2; }
 git -C "$path" show-ref -q --verify "refs/heads/$branch" || { echo "no local branch $branch" >&2; exit 2; }
 
 body="$(cd "$(dirname "$body")" && pwd)/$(basename "$body")"  # absolute: gh runs from <path>
@@ -27,7 +27,7 @@ default=$(gh repo view "$target" --json defaultBranchRef -q .defaultBranchRef.na
 head=$branch
 push_repo=$repo
 # In a repo's own checkout ssak-pr treats every local branch as a same-repo head.
-if [ "$mode" != --new-only ] && [[ "$branch" =~ ^ssak/contrib-[1-9][0-9]*$ ]] &&
+if [[ "$mode" = --contrib || ( -z "$mode" && "$branch" =~ ^ssak/contrib-[1-9][0-9]*$ ) ]] &&
   [ "$(lc "${repo%%/*}")" != "$(lc "$me")" ]; then
   push_repo="$me/${repo#*/}"
   head="$me:$branch"
@@ -52,7 +52,7 @@ fi
 owner=${repo%%/*}; [[ "$head" != *:* ]] || owner=${head%%:*}
 open=$(gh pr list -R "$target" --head "$branch" --state open --json url,author,headRepositoryOwner \
   -q "first(.[] | select((.headRepositoryOwner.login | ascii_downcase) == \"$(lc "$owner")\") | \"\(.url) \(.author.login)\")")
-if [ -n "$open" ] && [ "$mode" = --new-only ]; then
+if [ -n "$open" ] && { [ "$mode" = --new-only ] || [ "$mode" = --contrib ]; }; then
   echo "refused: ${open%% *} is already open from $branch" >&2; exit 2
 fi
 if [ -n "$open" ] && [ "$(lc "${open#* }")" != "$(lc "$me")" ]; then

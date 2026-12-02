@@ -15,13 +15,14 @@ Replace `<...>` with real values. Write messages to the user in the user's langu
 | Claiming | <...> | <...> |
 | Target branch | <branch> | <...> |
 | CLA / DCO | <...> | <...> |
+| Contribution branch and naming rule | <approved name> | <rule source or not declared> |
 | Commit / PR title format | <...> | <...> |
 | Changelog | <...> | <...> |
 | Dev commands | <install, scoped and full test / lint / build commands> | <...> |
 
 **You need to do**: <CLA signing, claiming comment, etc. "nothing" if none>
 **Runs on this machine**: <install and scoped commands step 4 may run, and install and full verification commands step 5 may run in the clone. These commands run the repo's code.>
-**Plan**: fork <me>/<name> (if not there), branch ssak/contrib-<issue#> from <base>, implement, verify, then show you the PR draft.
+**Plan**: fork <me>/<name> (if not there), branch <approved branch name> from <base>, implement, verify, then show you the PR draft.
 ```
 Then ask whether to proceed.
 
@@ -70,6 +71,7 @@ Fixes #<issue#>
 
 <body>
 
+**Conventions**: <branch and outgoing commit checks, count and rule sources>
 **Approved head**: <full verified commit SHA>
 **Commits**: <hash subject>, one per line
 **Verification**: <PASS after k reworks / FAIL: reasons>
