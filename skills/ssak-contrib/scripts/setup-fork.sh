@@ -1,19 +1,27 @@
 #!/usr/bin/env bash
 # Prepare a local clone to contribute to <owner/repo>#<issue>: fork if needed, clone or reuse,
-# point gh at upstream, and create ssak/contrib-<issue> from upstream's [base-branch] (default branch if omitted).
+# point gh at upstream, and create [head-branch] (default ssak/contrib-<issue>) from upstream's [base-branch] (default branch if omitted).
 # Reuses the current repo if it is a clone of upstream or the fork; otherwise clones next to it (or into cwd).
 # Output lines: "fork <owner/name>", "push-remote <remote>", "base <remote>/<branch>", "path <dir>", "branch <name>"
 # Exit 3: the clone has uncommitted changes.
 # Requires: bash, git, gh signed in (gh auth login).
 set -euo pipefail
 
-repo=${1:-}; n=${2:-}; base=${3:-}
-[[ "$repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$n" =~ ^[1-9][0-9]*$ ]] || { echo "usage: $0 <owner/repo> <issue#> [base-branch]" >&2; exit 2; }
+repo=${1:-}; n=${2:-}; base=${3:-}; branch=${4:-ssak/contrib-$n}
+[[ "$repo" =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ && "$n" =~ ^[1-9][0-9]*$ ]] || { echo "usage: $0 <owner/repo> <issue#> [base-branch] [head-branch]" >&2; exit 2; }
+
+[ "$#" -le 4 ] && [ "$(git check-ref-format --branch "$branch" 2>/dev/null)" = "$branch" ] ||
+  { echo "invalid contribution branch: $branch" >&2; exit 2; }
 
 me=$(gh api user -q .login)
 owner=${repo%%/*}; name=${repo#*/}
 lc() { tr "A-Z" "a-z" <<<"$1"; }  # portable lowercase (macOS ships bash 3.2)
-[ -n "$base" ] || base=$(gh repo view "$repo" --json defaultBranchRef -q .defaultBranchRef.name)
+
+default=$(gh repo view "$repo" --json defaultBranchRef -q .defaultBranchRef.name)
+[ -n "$base" ] || base=$default
+git check-ref-format "refs/heads/$base" || { echo "invalid target branch: $base" >&2; exit 2; }
+[ -n "$default" ] && [ "$branch" != "$base" ] && [ "$branch" != "$default" ] ||
+  { echo "invalid contribution head: $branch is the base or default, or default is unknown" >&2; exit 2; }
 
 # Fork, unless contributing to my own repo
 if [ "$(lc "$owner")" = "$(lc "$me")" ]; then
@@ -58,7 +66,6 @@ if [ -n "$(git -C "$dir" status --porcelain)" ]; then
   echo "uncommitted changes in $dir" >&2; exit 3
 fi
 
-branch="ssak/contrib-$n"
 if git -C "$dir" show-ref -q --verify "refs/heads/$branch"; then
   git -C "$dir" switch -q "$branch"
 else

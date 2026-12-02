@@ -138,6 +138,7 @@ Closes #<num>
 
 <body>
 
+**Conventions**: <branch and outgoing commit checks, count and rule sources>
 **Approved head**: <full verified commit SHA>
 **Commits**: <hash subject>, one per line
 **Verification**: PASS after <k> reworks

@@ -14,6 +14,7 @@ Paths below are relative to this skill folder. Run Git and validation commands i
 - `scripts/release-info.sh`: prints the branch, dirty flag, nearest reachable semver tag, detected files and recent commit subjects.
 - `references/templates.md`: release plan, grouped notes and draft PR formats.
 - `../ssak-contrib/scripts/open-pr.sh`: pushes the approved release branch and returns the draft PR URL.
+- `../../references/pre-push-conventions.md`: branch and commit checks required before draft approval.
 - `../../references/asking-the-user.md`: how to ask for decisions and approval.
 - `../../references/untrusted-content.md`: how to handle repository text and code.
 - `../../references/plain-wording.md`: how to report to the user.
@@ -93,7 +94,7 @@ Check that `git rev-parse --is-inside-work-tree` prints `true` and that
    opening a draft PR will not trigger publishing or tagging. Verify the branch is
    neither the base nor the default branch. If a check fails or is unclear, report
    the blocker and keep the release local.
-2. Show the destination repo, push remote, branch, base, commit SHA, title and body.
+2. Check the branch and all outgoing commits using `../../references/pre-push-conventions.md`. Show the destination repo, push remote, branch, base, commit SHA, title and body.
    Use the repo's PR rules and `references/templates.md`. Ask for explicit approval
    to push the branch and open this draft PR. If the user declines, stop with the
    local result.

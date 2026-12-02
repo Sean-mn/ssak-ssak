@@ -37,7 +37,8 @@ Show one block per PR, from the bottom of the stack to the top.
 ### Draft PR <position>
 
 **Title**: <title>
-**Branches**: <base> ← <head> (<owner/repo>)
+**Branches**: <base> ← <head> (<owner/repo>, approved head <full SHA>)
+**Conventions**: <branch and outgoing commit checks, count and rule sources>
 
 **Body**
 

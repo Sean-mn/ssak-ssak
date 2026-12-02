@@ -13,7 +13,9 @@ Paths below are relative to this skill's base directory (shown when the skill lo
 
 - `../ssak-issue/scripts/base-branch.sh`: prints the base ref, preferring an active develop-like branch.
 - `../ssak-contrib/scripts/open-pr.sh`: with `--new-only`, pushes a same-repo branch and opens a draft PR. Prints its URL. Exit 2 is a refusal.
+- `scripts/check-conventions.sh`: checks the proposed branch and the complete outgoing range against explicit rules.
 - `references/templates.md`: fallback PR body, complete draft preview and result format.
+- `../../references/pre-push-conventions.md`: branch and commit checks required before draft approval.
 - `../../references/asking-the-user.md`: how to ask for decisions and wait for approval.
 - `../../references/untrusted-content.md`: how to use repo files and GitHub text as data.
 - `../../references/plain-wording.md`: how to report in the user's language.
@@ -110,7 +112,7 @@ Paths below are relative to this skill's base directory (shown when the skill lo
 
 ## 4. Show the complete drafts and wait
 
-Use the draft preview in `references/templates.md`. Show every title, base and
+Check each pair using `../../references/pre-push-conventions.md`. Use the draft preview in `references/templates.md`. Show every title, base and
 head, full body and commit list in bottom-up order. Ask for explicit approval to
 push these branches to origin and open these draft PRs, following
 `../../references/asking-the-user.md`. If the user requests edits, show the revised

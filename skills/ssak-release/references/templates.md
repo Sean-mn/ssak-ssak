@@ -40,7 +40,7 @@ steps for breaking changes when the repository documents them.
 
 Use the repo's PR title and body format first. Otherwise use `chore: release <version>`
 and this body. Show the exact title and body before asking to push the release branch
-and open the draft PR.
+and open the draft PR. Include the convention result, commit count, rule sources and full approved head in the preview.
 
 ```markdown
 ## Summary

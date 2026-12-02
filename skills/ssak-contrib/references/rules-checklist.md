@@ -7,6 +7,7 @@ Fill this from the `guidelines.sh` output and the issue itself. Quote the file a
 |---|---|---|
 | AI policy | "AI", "LLM", "generated", "Copilot", "ChatGPT", "Claude", "machine", "bot" in any rule file | **Banned** → stop. **Disclosure required** → follow its exact form (PR body note, label, commit trailer). |
 | Claiming | "comment before", "ask to be assigned", "wait for", "approved", "triage", "accepted" | Required and not yet done → stop; the user must do it themselves. |
+| Head branch | Branch naming rules for contributions | Select a compliant name before setup. |
 | Target branch | "target", "base branch", "against `develop`" | Pass it as `[base-branch]` to `setup-fork.sh`. |
 | CLA | "CLA", "Contributor License Agreement", `CLA.md`, cla-assistant | Tell the user to sign it. Never sign for them. |
 | DCO | "DCO", "Signed-off-by", `dco.yml` | Commit with `git commit -s`. |

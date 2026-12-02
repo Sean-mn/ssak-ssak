@@ -659,6 +659,27 @@ check "rerun: no second PR" "" "$(cat "$STUB_LOG")"
 check "rerun: new commit on the repo" "$(git -C "$prrepo" rev-parse feat/x)" "$(git -C "$tmp/other/repo.git" rev-parse feat/x)"
 check "refuses someone else's open PR from the branch" "2" "$(STUB_OPEN_PR='https://github.com/other/repo/pull/8 them' op origin feat/x main)"
 
+echo "# check-conventions.sh"
+conventions="$skills/ssak-pr/scripts/check-conventions.sh"
+rules_base=$(git -C "$prrepo" rev-parse HEAD)
+rules_bad=$(git -C "$prrepo" commit-tree "$rules_base^{tree}" -p "$rules_base" -m 'wrong type' -m 'Deprecated-Key: unwanted')
+rules_head=$(git -C "$prrepo" commit-tree "$rules_base^{tree}" -p "$rules_bad" -m 'fix: valid subject' -m 'Signed-off-by: Test <t@t>')
+git -C "$prrepo" branch feat/conventions "$rules_head"
+rules() { bash "$conventions" "$prrepo" feat/conventions "$1" "$rules_head" "${@:2}"; }
+out=$(rules "$rules_base" --branch-ere '^topic/' --subject-ere '^fix: ' --require-trailer Signed-off-by --forbid-trailer Deprecated-Key)
+check "convention mismatches block approval" 1 "$?"
+check "checks the branch and every outgoing commit" "branch feat/conventions fails --branch-ere ^topic/
+commit $rules_bad fails --subject-ere ^fix: : wrong type
+commit $rules_bad fails --require-trailer Signed-off-by: missing
+commit $rules_bad fails --forbid-trailer Deprecated-Key: Deprecated-Key: unwanted" "$out"
+check "stacked range excludes parent commits" "checked feat/conventions $rules_head commits=1" "$(rules "$rules_bad" --subject-ere '^fix: ' --require-trailer Signed-off-by)"
+check "undeclared rules do not block" "checked feat/conventions $rules_head commits=2" "$(rules "$rules_base")"
+rules "$rules_base" --branch-ere '[' >/dev/null 2>&1
+check "invalid project pattern reported" 2 "$?"
+check "custom contribution branch can push to the verified fork" "https://github.com/other/repo/pull/9
+0" "$(op fork feat/conventions main --contrib)"
+check "custom contribution branch cannot push to upstream" "2" "$(op origin feat/conventions main --contrib)"
+
 echo "# setup-fork.sh"
 setupfork="$skills/ssak-contrib/scripts/setup-fork.sh"
 git remote add fork "$tmp/me/repo.git"
@@ -672,6 +693,9 @@ push-remote fork
 base upstream/main
 path $root
 branch ssak/contrib-8" "$(stub bash "$setupfork" other/repo 8 main)"
+check "setup accepts the project head convention" "branch fix/upstream-8" "$(stub bash "$setupfork" other/repo 8 main fix/upstream-8 | tail -1)"
+stub bash "$setupfork" other/repo 8 main main >/dev/null 2>&1
+check "setup refuses protected contribution head" 2 "$?"
 echo dirty > "$repo/dirty"
 stub bash "$setupfork" other/repo 8 main >/dev/null 2>&1
 check "setup-fork exits 3 on dirty clone" "3" "$?"
