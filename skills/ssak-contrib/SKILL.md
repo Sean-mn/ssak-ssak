@@ -69,7 +69,7 @@ Run `setup-fork.sh <owner/repo> <issue#> [base-branch]`, passing the target bran
 
 ## 5. Verify
 1. Launch `ssak-verifier` with the "Verifier brief" from `references/templates.md`. Include the cached Dev commands and approval, the absolute path to `../ssak-issue/scripts/verify-preflight.sh`, and the expected head from `git -C "<clone path>" rev-parse HEAD`. For non-runtime changes the verifier skips the full suite, build and dependency installation.
-2. On FAIL, fix the reasons yourself with new commits (no amend) and launch a fresh verifier. Include the previous PASS checklist items with their evidence, the previous FAIL reasons and the range from the last verifier's Head to the new expected head. Use full verification if the last report did not establish a verified head or checklist. The verifier runs targeted checks when they can cover the fix and detect regressions.
+2. If preflight reports tracked worktree changes, keep the checkout intact, report the paths and stop before rework. For other FAIL results, fix the reasons yourself with new commits (no amend) and launch a fresh verifier. Include the previous PASS checklist items with their evidence, the previous FAIL reasons and the range from the last verifier's Head to the new expected head. Use full verification if the last report did not establish a verified head or checklist. The verifier runs targeted checks when they can cover the fix and detect regressions.
 3. At most 2 reworks. If the third verification still fails, skip the PR and go to the final report with the FAIL reasons.
 
 ## 6. PR draft and confirmation

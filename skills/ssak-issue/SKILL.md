@@ -18,7 +18,7 @@ Paths below are relative to this skill's base directory (shown when the skill lo
 - `../../references/lean-change.md`: code a change must not add (duplicates, unneeded dependencies, compatibility code below the repo's support floor, dead code, debug leftovers) and where the support floor is declared.
 - `scripts/base-branch.sh`: prints the ref to branch from. A develop-like branch that has commits the default branch lacks, otherwise the default branch (main).
 - `scripts/make-worktrees.sh <num>[:<branch>]...`: creates a `.claude/worktrees/ssak-issue-<num>` worktree per issue on `<branch>` (default `ssak/issue-<num>`).
-- `scripts/verify-preflight.sh <worktree> <base> [expected-head]`: reports the head, base merge status, diff counts, added debug leftovers and root support-floor files. Refuses an unexpected head (exit 2).
+- `scripts/verify-preflight.sh <worktree> <base> [expected-head]`: reports the head, base merge status, diff counts, added debug leftovers and root support-floor files. Refuses tracked worktree changes or an unexpected head (exit 2).
 - `scripts/find-issues.sh <owner/repo> [--beginner]`: lists open issues grouped as FREE, CLAIMED, NOT READY and TAKEN. TAKEN means a linked PR (closing keyword or Development link) or another assignee.
 - `scripts/common.sh`: shared helpers used by `scripts/find-issues.sh` and ssak-contrib.
 - `references/templates.md`: the plan shown before any work, agent briefs and the final report format.
@@ -95,6 +95,7 @@ Before editing, show the user the plan.
 3. If the user drops an issue, update the affected shared items and final branch. With two or more issues, put the current plan and user decisions in each worker brief. For an issue the user drops, remove its worktree with `bash <skill dir>/../ssak-clean-up/scripts/cleanup.sh remove --keep-branch issue-<num>` and name it in the report.
 
 ## Verification context
+- In every execution mode, a preflight refusal for tracked worktree changes blocks that issue. Preserve the worktree, show the reported paths and ask how to proceed. Skip automatic rework and cleanup for the affected issue until its owner resolves the changes.
 - Gather repo verification context once per run from the shared base. Reuse what you found during planning. Record the test, build and lint commands (full and scoped where available), support floors with their `file:line` declarations, and existing test kinds, frameworks and folders. Use `none` for a field with no declaration and `unknown` when you could not determine it. Reuse this context in every Verifier brief. Point out declarations changed by a stacked base so the verifier can refresh those fields.
 - After each implementation or rework commit, get the committed SHA with `git -C "<worktree path>" rev-parse HEAD`. Put it and the absolute path to `scripts/verify-preflight.sh` in the Verifier brief. After a FAIL, use the last verifier's Head and the new expected head as the rework range. Give the fresh verifier the previous PASS checklist items with their evidence and the previous FAIL reasons. If the last report did not establish a verified head or checklist, use a full verification.
 - The verifier skips the full suite, build and dependency installation for changes that cannot alter runtime behavior. After a rework it uses targeted checks when they can cover the fix and detect regressions.
