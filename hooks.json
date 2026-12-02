@@ -1,0 +1,8 @@
+{
+  "ssak-project-rules": {
+    "enabled": true,
+    "PreInvocation": [
+      {"type": "command", "command": "python -I ./hooks/project_rules.py", "timeout": 10}
+    ]
+  }
+}

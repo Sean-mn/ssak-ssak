@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 -I -c \"import os,runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'project_rules.py'), run_name='__main__')\"",
+            "commandWindows": "python -I -c \"import os,runpy; runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'], 'hooks', 'project_rules.py'), run_name='__main__')\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

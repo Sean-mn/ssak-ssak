@@ -14,6 +14,8 @@ Personal skill harness for Claude Code, Codex and Antigravity: issue work, draft
 
 Requires `git`, `bash` (Git Bash on Windows) and the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`.
 
+Codex and Antigravity can reuse a project's existing `.claude/rules`. [Setup and supported paths](docs/project-rules.md).
+
 ### Claude Code
 
 ```

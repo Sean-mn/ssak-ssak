@@ -206,3 +206,5 @@ them:
   `--force`.
 - `make-worktrees.sh` is the only way ssak-issue creates worktrees, so branch names
   follow the repo's convention.
+
+Codex and Antigravity prompt hooks read [trusted project rules](project-rules.md) before edits.

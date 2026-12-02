@@ -8,6 +8,7 @@
   "homepage": "https://github.com/Sean-mn/ssak-ssak",
   "repository": "https://github.com/Sean-mn/ssak-ssak",
   "keywords": ["github", "issues", "code-review", "ci", "open-source", "worktree"],
+  "hooks": "./.codex-plugin/project-rules.json",
   "skills": "./skills/",
   "interface": {
     "displayName": "ssak-ssak",

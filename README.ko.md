@@ -14,6 +14,8 @@ Claude Code, Codex, Antigravity용 개인 스킬 하네스: 이슈 작업, 초�
 
 `git`, `bash`(Windows는 Git Bash), `gh auth login`으로 로그인한 [GitHub CLI](https://cli.github.com/)가 필요해요.
 
+Codex와 Antigravity에서도 기존 프로젝트의 `.claude/rules`를 사용할 수 있습니다. [설정과 지원 범위](docs/project-rules.md).
+
 ### Claude Code
 
 ```
