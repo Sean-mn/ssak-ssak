@@ -12,6 +12,7 @@ Arguments: `$ARGUMENTS`
 Paths below are relative to this skill's base directory (shown when the skill loads).
 - `scripts/pr-worktree.sh <pr#>`: checks out the PR head in a detached worktree and prints `<head sha> <worktree path>`, then `fork <yes|no> <author>`. `fork yes` means the head is in someone else's fork.
 - `scripts/prior-review.sh <pr#>`: prints what you already posted on the PR, read only: `none`, or `reviewed <sha> <review url>` for your last submitted review across all pages and one `comment <open|resolved> <current|outdated> <path>:<line> <comment url> | <start of the comment>` line per review thread you started.
+- `scripts/review-scope.sh`: selects the diff using the base captured for the last posted review and records the scope in local Git config.
 - `scripts/post-review.sh <pr#> <payload.json>...`: posts one review per payload, in order, the only way this skill writes to GitHub. Checks every payload before posting any, and refuses (exit 2) a non-`COMMENT` event, a `commit_id` that is not the PR head, a payload with more than one comment, a comment not on side `RIGHT` of a line in the PR diff, or a head you already reviewed. Exit 3 means GitHub rejected one; the ones before it stay posted.
 - `../ssak-clean-up/scripts/cleanup.sh remove review-<pr>...`: removes review worktrees.
 - `references/review-checklist.md`: gathering, review scope, effort, skip rules and earlier comments for one PR.
@@ -74,7 +75,7 @@ If something looks wrong but no rule file or template covers it, do not report i
 Report to the user in chat using the "Chat report" format in `references/review-template.md`, in the user's language. Post nothing to GitHub.
 
 ### With `--comment`
-1. Post each finding as its own review, so each shows up and can be answered on its own. Write one "Inline comment" from `references/inline-template.md` per finding, new findings only when you reviewed the PR before (see "Verify earlier comments" in the checklist). A comment can only sit on a line in the PR diff; use `side: "RIGHT"` and the new file's line number.
+1. Recheck the captured head, base name and base OID before posting. If any changed, refresh the review scope and findings first. Post each finding as its own review, so each shows up and can be answered on its own. Write one "Inline comment" from `references/inline-template.md` per finding, new findings only when you reviewed the PR before (see "Verify earlier comments" in the checklist). A comment can only sit on a line in the PR diff; use `side: "RIGHT"` and the new file's line number.
 2. A body review follows "Review body" in the template, and only when there is a body:
    - With `--summary`: the full summary.
    - Without it: only findings that cannot be placed on a diff line.
@@ -86,7 +87,8 @@ Report to the user in chat using the "Chat report" format in `references/review-
 4. On exit 2 nothing was posted. If it names a line outside the PR diff, move that finding into the body payload and retry. Repeat only when another rejected line moves into the body. For any other refusal, tell the user why and post nothing.
 5. On exit 3 GitHub rejected one payload (message on stderr) and the ones before it are posted. Do not run it again: the head now has your review, so it would refuse. Tell the user which findings were posted and give them the rest in chat.
 6. If there are no findings, or none of them is new: with `--summary`, post the summary alone; without it, post nothing. Tell the user either way.
-7. Tell the user in chat what was posted with the same "Chat report"; its Summary at the end carries the review URLs and the count per severity.
+7. After a completed review posts successfully, re-read PR metadata. If base name, base OID and head still match the captured values, run from the same local repository `bash <skill dir>/scripts/review-scope.sh record <pr> <captured-head> <captured-base-name> <captured-base-oid> <captured-head> <last-posted-review-url>`. A missing record makes the next review full. Do not record partial posts or an incomplete review.
+8. Tell the user in chat what was posted with the same "Chat report"; its Summary at the end carries the review URLs and the count per severity.
 
 ## Two or more PRs: one reviewer per PR, then report together
 1. Prepare each worktree as in step 1.1. Run the preparations in parallel. Ask about running code for all `fork yes` PRs together as in step 1.2. Start the other PRs' reviewers meanwhile.

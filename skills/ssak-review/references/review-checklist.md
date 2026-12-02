@@ -5,7 +5,7 @@ Use this checklist for one PR at the requested effort. Work from the given PR he
 ## Gather
 
 1. Run the independent reads in parallel from the PR worktree:
-   - `gh pr view <pr> --json number,title,body,author,baseRefName,headRefName,headRefOid,files,additions,deletions,url,closingIssuesReferences` for the PR's intent and changed files. If the head differs from the checked-out head, stop reviewing that PR and report the mismatch.
+   - `gh pr view <pr> --json number,title,body,author,baseRefName,baseRefOid,headRefName,headRefOid,files,additions,deletions,url,closingIssuesReferences` for the PR's intent and changed files. If the head differs from the checked-out head, stop reviewing that PR and report the mismatch.
    - `bash <skill dir>/scripts/prior-review.sh <pr>` for prior reviews and threads you started. Keep the last reviewed SHA and URL and every `comment` line. `none` means this is the first review.
    - `gh pr checks <pr>` for CI results. If unavailable, report that in Checks.
    If PR metadata or prior reviews cannot be read, stop reviewing that PR and report the failed read.
@@ -14,8 +14,9 @@ Use this checklist for one PR at the requested effort. Work from the given PR he
 
 ## Choose the scope
 
-- For an earlier review with a SHA and without `--full`, save the output of `git -C "<worktree>" diff --no-ext-diff --no-textconv <sha>..HEAD --` to a temp file outside the worktree. On success, use it as the **incremental** scope. Review only its changed hunks and their directly impacted callers or consumers. An empty diff means there are no new hunks to review. Check earlier comments at current HEAD in either case.
-- Use the **full** PR scope on a first review, with `--full`, or when the earlier SHA is unavailable or the incremental diff fails. Discard any partial incremental diff after an error. Save `gh pr diff <pr>` to a temp file outside the worktree. If the full diff is unavailable, stop reviewing that PR and say why.
+- Capture the base name, base OID and head OID from the same metadata response. If the base object is missing locally, fetch the base branch from the PR repository; keep using the captured OIDs. For an earlier review without `--full`, run `bash <skill dir>/scripts/review-scope.sh select <pr> <head-oid> <base-name> <base-oid> <prior-review-sha> <prior-review-url>`. A missing local record (including older reviews), changed target, changed merge base or rewritten history requires the full PR diff. Pass the three captured values back to the main agent.
+- Only for an `incremental <sha>` result, save the output of `git -C "<worktree>" diff --no-ext-diff --no-textconv <sha>..HEAD --` to a temp file outside the worktree. On success, use it as the **incremental** scope. Review only its changed hunks and their directly impacted callers or consumers. An empty diff means there are no new hunks to review. Check earlier comments at current HEAD in either case.
+- Use the **full** PR scope on a first review, with `--full`, or when the scope helper requests it, its check fails, or the incremental diff fails. Discard any partial incremental diff after an error. Save `gh pr diff <pr>` to a temp file outside the worktree. If the full diff is unavailable, stop reviewing that PR and say why.
 - Read the selected diff file in parts through its end. Command output may truncate long diffs. Keep the selected diff path for a security reviewer when requested. In Checks, name the scope and why a re-review fell back to the full diff, if it did.
 - A finding must point to a changed hunk in scope or code that the hunk now breaks. For a full review, cover every changed file in the PR metadata. For an incremental review, cover every changed file in the selected diff. Review each hunk regardless of size. Only generated files, lockfiles, vendored code and binaries may go unread. Name them and the reason in Checks. For inline comments, use the current PR diff's right-side line ranges. Check candidates against that PR's file patches when the selected diff is incremental. Put findings without a right-side line in the review body.
 

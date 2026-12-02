@@ -69,7 +69,7 @@ Review PR #<num> at effort <level>.
 - inline comments: <yes / no>
 - full review (--full): <yes / no>
 - security requested (--security): <yes / no>
-Answer in your defined report format.
+Return the captured base branch, base OID and head OID in your defined report format.
 ```
 
 ## Multi-PR report

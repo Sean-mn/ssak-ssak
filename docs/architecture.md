@@ -88,7 +88,7 @@ the approved commits, then calls `open-pr.sh --new-only` bottom-up and reports
 the URLs.
 
 **ssak-review**: `pr-worktree.sh` → for a PR from someone else's fork, ask before
-running its code (read only otherwise) → `prior-review.sh` for what was already posted →
+running its code (read only otherwise) → `prior-review.sh` for all pages of review history and `review-scope.sh` to compare the recorded target and merge base →
 use the [shared review checklist](../skills/ssak-review/references/review-checklist.md)
 at the chosen effort (one reviewer per PR when there are several) → run the security
 pass when triggered → at `xhigh`, refute cross-file Critical and High findings in
@@ -98,7 +98,7 @@ PRs → cleanup → chat report, or with `--comment` one review per new finding 
 
 On re-review, verify each earlier comment at HEAD. Look for new findings only in the
 hunks changed since the reviewed SHA and their directly affected callers or consumers.
-Use the full PR diff with `--full` or when the comparison cannot be made. The
+Use the full PR diff with `--full`, when the base name or merge base changed, or when the previous scope cannot be confirmed. The
 `ssak-security-reviewer` uses the same selected diff. `--security` requests it at any
 effort. At `xhigh`, changed authentication, permissions, payments, migrations or
 schemas, secrets or environment configuration, CI workflows and external input
