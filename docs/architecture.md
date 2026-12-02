@@ -197,7 +197,7 @@ them:
   scan time. The scan uses temporary Git objects and skips fetching. The backup
   creates a local ref under `refs/ssak/conflict-backup/`. The resolution check
   finds unmerged index entries and markers in staged and working-tree files.
-- `open-pr.sh` checks the effective push URL and accepts exactly one for the target
+- `open-pr.sh` checks the branch tip against the approved full SHA and pushes that immutable commit. It checks the effective push URL and accepts exactly one for the target
   GitHub repository. `ssak-contrib` uses a verified fork for contributions to another
   owner's repo. The script refuses base and default branches and always creates
   draft PRs with regular pushes. By default it reuses a user's own open PR. With

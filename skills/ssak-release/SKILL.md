@@ -104,7 +104,7 @@ Check that `git rev-parse --is-inside-work-tree` prints `true` and that
    ```bash
    GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=push.followTags GIT_CONFIG_VALUE_0=false \
      bash "<skill-dir>/../ssak-contrib/scripts/open-pr.sh" \
-     "<worktree>" "<push-remote>" "<release-branch>" "<owner/repo>" "<base-branch>" "<title>" "<body-file>"
+     "<worktree>" "<push-remote>" "<release-branch>" "<owner/repo>" "<base-branch>" "<title>" "<body-file>" "<approved-head>"
    ```
    Remove the temporary file. Report the returned URL and verify that the PR is a
    draft. If the script fails, check whether the branch was pushed or a PR was

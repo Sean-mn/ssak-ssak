@@ -129,7 +129,7 @@ before any GitHub write.
    that owns the temporary file, then run:
 
    ```bash
-   bash "$skill_dir/../ssak-contrib/scripts/open-pr.sh" "$worktree" origin "$branch" "$repo" "$base" "$title" "$body_file" --new-only
+   bash "$skill_dir/../ssak-contrib/scripts/open-pr.sh" "$worktree" origin "$branch" "$repo" "$base" "$title" "$body_file" "$approved_head" --new-only
    ```
 
    Pass each value as one literal argument. Remove the temporary file after each

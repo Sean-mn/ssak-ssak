@@ -70,6 +70,7 @@ Fixes #<issue#>
 
 <body>
 
+**Approved head**: <full verified commit SHA>
 **Commits**: <hash subject>, one per line
 **Verification**: <PASS after k reworks / FAIL: reasons>
 ```

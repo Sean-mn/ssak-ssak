@@ -591,6 +591,9 @@ op() (
   # Let the guard inspect GitHub URLs. Route the actual push to offline fixtures.
   git() {
     if [ "${3:-}" = push ]; then
+      if [ -n "${MOVE_AT_PUSH:-}" ]; then
+        command git -C "$2" update-ref refs/heads/feat/race "$MOVE_AT_PUSH" || return 1
+      fi
       GIT_ALLOW_PROTOCOL='file' command git \
         -c "url.$STUB_TARGET.insteadOf=https://github.com/other/repo.git" \
         -c "url.$STUB_FORK.insteadOf=git@github.com:me/repo.git" "$@"
@@ -600,7 +603,7 @@ op() (
   }
   export -f git
   local remote=$1 branch=$2 base=$3; shift 3
-  stub bash "$openpr" "$prrepo" "$remote" "$branch" other/repo "$base" "a title" "$tmp/body.md" "$@" 2>/dev/null
+  stub bash "$openpr" "$prrepo" "$remote" "$branch" other/repo "$base" "a title" "$tmp/body.md" "${APPROVED_HEAD:-$(git -C "$prrepo" rev-parse --verify "refs/heads/$branch" 2>/dev/null)}" "$@" 2>/dev/null
   echo "$?"
 )
 check "refuses upstream" "2" "$(op origin ssak/contrib-5 main)"
@@ -640,6 +643,13 @@ check "contrib name in new-only mode: opens a same-repo draft" "https://github.c
 check "new-only mode uses the same-repo head" "1" "$(grep -c -- '--head ssak/contrib-5 ' "$STUB_LOG")"
 old_head=$(git -C "$prrepo" rev-parse feat/x)
 git -C "$prrepo" commit -q --allow-empty -m more && git -C "$prrepo" branch -q -f feat/x HEAD
+: > "$STUB_LOG"
+check "changed head after approval refuses push" "2" "$(APPROVED_HEAD="$old_head" op origin feat/x main)"
+check "refused head leaves remote unchanged" "$old_head" "$(git -C "$tmp/other/repo.git" rev-parse feat/x)"
+git -C "$prrepo" branch feat/race "$old_head"
+check "move during push still opens approved draft" "https://github.com/other/repo/pull/9
+0" "$(MOVE_AT_PUSH="$(git -C "$prrepo" rev-parse HEAD)" op origin feat/race main)"
+check "race pushed exactly the approved commit" "$old_head" "$(git -C "$tmp/other/repo.git" rev-parse feat/race)"
 : > "$STUB_LOG"
 check "new-only mode refuses an existing PR" "2" "$(STUB_OPEN_PR='https://github.com/other/repo/pull/8 me' op origin feat/x main --new-only)"
 check "new-only mode leaves the existing PR's head alone" "$old_head" "$(git -C "$tmp/other/repo.git" rev-parse feat/x)"
