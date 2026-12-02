@@ -27,7 +27,7 @@ without judgment calls: exact commands, explicit stop conditions, fixed output f
 - Ask when something is ambiguous or a choice is the user's: name the question, give
   the options with a recommended one first, and wait. The how lives in `references/asking-the-user.md`; a skill's Rules point at it with
   `../../references/asking-the-user.md` and do not copy it. Only an explicit "go with your
-  recommendation" from the user lets the skill decide alone. A subagent cannot ask, so
+  recommendation" from the user delegates a user-owned decision. Skills can leave reversible implementation details to the agent. A subagent cannot ask, so
   its agent file says to report the question and options instead of guessing.
 - What a skill tells the user in chat is short and plain, in any language. The how lives
   in `references/plain-wording.md`; a skill's Rules point at it with
