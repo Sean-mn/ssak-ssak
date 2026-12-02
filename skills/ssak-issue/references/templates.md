@@ -11,8 +11,15 @@ Write it in the user's language. One block per issue; for a coupled group, one b
 - **Asks for**: <what the issue wants, one or two lines>
 - **Change**: <files or functions, as `path` or `path:function`>
 - **How**: <the approach, one to three lines; the other option and why not, if there was one>
+- **Completion criteria**
+  - [ ] <observable issue outcome, one item per criterion>
 - **Checks**: <tests to add or run, build, lint>
 - **Branch**: <branch> · **Group**: <alone / with #<num>: why> · **Effort**: <with --headless; omit otherwise>
+```
+After the issue blocks, add one checklist per shared behavior when applicable:
+```
+### Shared completion criteria (#<issues>, final branch <branch>)
+- [ ] <observable outcome that depends on these issues working together>
 ```
 Then ask whether to go ahead, with every open question and the agent model question in the same call.
 
@@ -60,6 +67,8 @@ Scout maps (a starting point, check them yourself; omit for issues without one):
 <full scout report per issue>
 Plan (approved by the user; follow it):
 <each issue's plan block, with the user's changes>
+Shared completion criteria (omit if none):
+<approved shared checklist, contributing issues and final branch>
 User decisions (the user's answers to open questions; omit if none):
 <answers>
 For a stacked issue, first run git -C "<its worktree>" merge --ff-only <earlier branch> after the earlier issue is committed.
@@ -80,6 +89,8 @@ Verify issue #<num>.
 - worktree: <worktree path>
 - branch: <branch>, base: <base>
 - expected head: <committed head SHA>
+- Shared completion criteria (only on the final branch after prerequisite checks):
+  <approved checklist and included prerequisite issue numbers and verified SHAs>
 - preflight script: <absolute path to scripts/verify-preflight.sh>
 - repo verification context (from the shared base):
   - Test / build / lint: <full commands and scoped forms with sources>
@@ -139,6 +150,11 @@ Closes #<num>
 |---|---|---|---|---|---|
 | #<num> | ✅ PASS / ❌ FAIL / ⛔ BLOCKED | <branch> | <the model that did the work, e.g. opus> | <0-2> | <one line> |
 
+### Completion criteria
+<repeat the approved items under their issue or shared group, in order>
+- [x] <outcome> — PASS · <branch and tested SHA> · <check and result>
+- [ ] <outcome> — FAIL or UNVERIFIED · <branch and SHA if known> · <failure evidence or reason>
+
 ### Needs attention
 - #<num>: <FAIL reason, BLOCKED reason, verifier NOTE, "suspected pre-existing failure" items, commands the verifier marked `not run` and why>
 - Overlapping files: <files changed by more than one issue branch; may conflict on merge. "none" if none>
@@ -146,6 +162,6 @@ Closes #<num>
 
 ### Next steps
 - PRs: <with --pr: #<num> <PR URL>, one per line, and the issues that got none and why / without --pr: git push -u origin <branch> && gh pr create --base <base branch name> --head <branch> --fill>
-- worktrees: <removed, branches kept / kept: <ids and why>>
+- worktrees: <removed IDs, branches kept / retained paths and reasons>
 - delete the branches once pushed or merged: /ssak-clean-up for `ssak/*` branches, `git branch -d <branch>` for others
 ```
