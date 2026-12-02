@@ -31,6 +31,20 @@ Stdout:
 
 ## Lookup and pagination
 
+For repeated reads, launch `wiki session` once on the first lookup. Keep the child process's stdin and stdout open. Send one UTF-8 JSON object per line, flush it, then read one reply line. For example, send:
+
+```json
+{"name":"주문생성","on":"change","field":"amount_minor"}
+```
+
+The reply has a `facts` array containing the same rows as `lookup`. A partial page also has a `page` object with `next_after` and `remaining`. Pass `next_after` as the next request's `after` with the same name, action and field. A failed request returns one `{"error":"..."}` reply and the session accepts another request. Close stdin or send an empty line to exit. Each request opens a fresh read-only snapshot, so later requests see committed changes and idle sessions hold no database lock.
+
+In a shell without a reusable process handle, a pipeline can send several known requests to the same interpreter:
+
+```sh
+printf '%s\n' '{"name":"주문생성","on":"change"}' '{"name":"billing","on":"overview"}' | wiki session
+```
+
 - Use `lookup NAME --on overview|decision|change [--field FIELD] [--after ID]`. A field lookup returns its field-specific and whole-event rules. Omitting the field returns every matching rule for that action. Each fact appears once.
 - Names match exactly after case folding, Unicode NFC normalization and whitespace normalization. Punctuation is significant. Qualified IDs (`project:billing`, `event:orders/order.created`) select a subject directly. Use them when short names or aliases collide.
 - Each stdout JSON array contains at most six whole facts and 2,400 Unicode characters of JSON (excluding the line ending). If more match, stderr carries e.g. `{"next_after":12,"remaining":3}`. Repeat the same lookup with `--after 12`. A final page has no cursor. Each call reads a consistent snapshot. Restart a multi-page lookup if the wiki changes during the analysis.

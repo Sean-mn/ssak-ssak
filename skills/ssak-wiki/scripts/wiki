@@ -5,6 +5,7 @@ Lookup prints a UTF-8 JSON array. Continuations and errors go to stderr.
 Exit 2 indicates invalid input, an ambiguous name, or a storage error.
 """
 import argparse
+from contextlib import closing
 import json
 import os
 from pathlib import Path
@@ -142,7 +143,7 @@ def lookup(db, args):
         if len(matches) > 1:
             raise ValueError("choose a qualified name: " + ", ".join(matches))
         if not matches:
-            return "[]", None
+            return [], None
         subject = matches[0]
 
     predicate = "subject=? AND action=? AND fact_id>?"
@@ -162,15 +163,50 @@ def lookup(db, args):
                 raise ValueError("stored fact exceeds the page budget")
             params[2] = last_id
             remaining = db.execute("SELECT COUNT(*) FROM (" + ids + ")", params).fetchone()[0]
-            return dump(page), {"next_after": last_id, "remaining": remaining}
+            return page, {"next_after": last_id, "remaining": remaining}
         page.append(row)
         last_id = fact_id
-    return dump(page), None
+    return page, None
+
+
+def read_page(path, args):
+    if not isinstance(args.name, str) or args.on not in ACTIONS:
+        raise ValueError("expected a name and an action: overview, decision or change")
+    if type(args.after) is not int or not 0 <= args.after <= 2**63 - 1:
+        raise ValueError("after must be a nonnegative SQLite ID")
+    if args.field is not None and (not isinstance(args.field, str) or args.on != "change"):
+        raise ValueError("field requires a string and the change action")
+    if not path.exists():
+        return [], None
+    with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("BEGIN")
+        check_schema(db, False)
+        return lookup(db, args)
+
+
+def lookup_session(path):
+    for line in sys.stdin.buffer:
+        if not line.strip():
+            break
+        try:
+            request = json.loads(line.decode("utf-8"))
+            if not isinstance(request, dict) or request.keys() - {"name", "on", "field", "after"}:
+                raise ValueError("expected a lookup object with name, on and optional field or after")
+            args = argparse.Namespace(name=request.get("name"), on=request.get("on"),
+                                      field=request.get("field"), after=request.get("after", 0))
+            rows, cursor = read_page(path, args)
+            reply = {"facts": rows}
+            if cursor:
+                reply["page"] = cursor
+        except (ValueError, OSError, sqlite3.Error, RecursionError) as exc:
+            reply = {"error": str(exc)}
+        print(dump(reply), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(prog="wiki", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("session", help="serve read-only lookup requests on stdin until EOF or a blank line")
     read = commands.add_parser("lookup", help="read facts and evidence paths")
     read.add_argument("name")
     read.add_argument("--on", required=True, choices=ACTIONS)
@@ -188,7 +224,15 @@ def main():
     remove.add_argument("key")
     args = parser.parse_args()
     path = db_path()
-    reading = args.command == "lookup"
+    if args.command == "session":
+        lookup_session(path)
+        return
+    if args.command == "lookup":
+        rows, cursor = read_page(path, args)
+        print(dump(rows))
+        if cursor:
+            print(dump(cursor), file=sys.stderr)
+        return
     if args.command == "put":
         fact = parse_fact(args)
     elif args.command == "aliases":
@@ -196,25 +240,18 @@ def main():
         names = {term(alias) for alias in args.alias}
         if any(":" in name for name in names):
             raise ValueError("aliases cannot contain a colon")
-    if reading:
-        if args.after < 0 or args.after > 2**63 - 1 or (args.field is not None and args.on != "change"):
-            raise ValueError("--after requires a nonnegative SQLite ID; --field requires --on change")
     create = args.command in ("put", "aliases")
     if not create and not path.exists():
-        if reading:
-            print("[]")
         return
     if create:
         path.parent.mkdir(parents=True, exist_ok=True)
-    mode = "ro" if reading else ("rwc" if create else "rw")
+    mode = "rwc" if create else "rw"
     db = sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True, isolation_level=None)
     try:
         db.execute("PRAGMA foreign_keys=ON")
-        db.execute("BEGIN" if reading else "BEGIN IMMEDIATE")
+        db.execute("BEGIN IMMEDIATE")
         check_schema(db, create)
-        if reading:
-            result, cursor = lookup(db, args)
-        elif args.command == "put":
+        if args.command == "put":
             save(db, *fact)
         elif args.command == "aliases":
             set_aliases(db, subject, names)
@@ -223,10 +260,6 @@ def main():
         db.commit()
     finally:
         db.close()
-    if reading:
-        print(result)
-        if cursor:
-            print(dump(cursor), file=sys.stderr)
 
 
 if __name__ == "__main__":

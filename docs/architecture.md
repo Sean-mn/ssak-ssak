@@ -106,6 +106,8 @@ Blast Radius Matrix with Certain, Likely and Unlikely dependents → with
 **ssak-wiki** stores local, base-branch facts in a shared SQLite file outside worktrees.
 An exact name index resolves projects, events and aliases. Indexed rules select fact IDs
 by subject, action and optional field before loading their text and evidence paths.
+A task can keep one read-only lookup process on stdin/stdout. It opens the database
+for each request and exits when its input closes.
 Explicit maintenance replaces each fact and its rules atomically. For event changes,
 ssak-impact reads matching facts on demand and treats external paths as leads.
 See the [CLI and worked example](../skills/ssak-wiki/references/usage.md).

@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 
 WIKI = Path(__file__).resolve().parents[1] / "skills/ssak-wiki/scripts/wiki"
@@ -82,6 +83,36 @@ class WikiTests(unittest.TestCase):
         self.cli("remove", other)
         self.assertEqual(len(self.lookup("order.created")[0]), 1)
 
+    def test_session_serves_live_requests_and_releases_the_database(self):
+        expected = {"name": "주문 생성", "on": "change", "field": "amount"}
+        with subprocess.Popen([sys.executable, str(WIKI), "session"], env=self.env,
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              encoding="utf-8") as process, ThreadPoolExecutor(max_workers=1) as reader:
+            def ask(line):
+                process.stdin.write(line + "\n")
+                process.stdin.flush()
+                return json.loads(reader.submit(process.stdout.readline).result(timeout=10))
+
+            try:
+                request = json.dumps(expected, ensure_ascii=False)
+                self.assertEqual(ask(request), {"facts": []})
+                self.assertFalse(self.db.exists())
+                self.save("billing", (EVENT, "change:amount"), body="Before")
+                self.cli("aliases", EVENT, "주문 생성")
+                self.assertEqual(ask(request)["facts"], self.lookup("주문 생성", "--field", "amount")[0])
+                for bad in ("{", '{"command":"remove"}', '[]', '{"name":1,"on":"change"}'):
+                    self.assertIn("error", ask(bad))
+                self.save("billing", (EVENT, "change:amount"), body="After")
+                self.assertEqual(ask(request)["facts"][0]["fact"], "After")
+                self.cli("remove", "billing")
+                self.assertEqual(ask(request), {"facts": []})
+                process.stdin.write("\n")
+                process.stdin.flush()
+                self.assertEqual(process.wait(timeout=10), 0)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+
     def test_page_limits_and_read_only_lookup(self):
         for i in range(12):
             self.save(str(i), (EVENT, "change"), body=str(i))
@@ -110,6 +141,14 @@ class WikiTests(unittest.TestCase):
         rows, meta = self.lookup(EVENT, *cursor)
         self.assertEqual(len(rows), 1)
         self.assertEqual(meta["remaining"], 1)
+        offset = int(cursor[1])
+        requests = [dict(name=EVENT, on="change", after=value) for value in (offset, meta["next_after"])]
+        replies = subprocess.run([sys.executable, str(WIKI), "session"], env=self.env,
+                                 input="".join(json.dumps(q) + "\n" for q in requests),
+                                 capture_output=True, encoding="utf-8", check=True, timeout=20)
+        self.assertEqual([json.loads(line) for line in replies.stdout.splitlines()],
+                         [{"facts": rows, "page": meta}, {"facts": [{"fact": "나" * 2000,
+                                                                    "paths": ["billing/src/reader.py"]}]}])
 
 
 if __name__ == "__main__":
