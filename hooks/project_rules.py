@@ -62,12 +62,18 @@ def project_context(cwd, tree, targets, lookup):
     from wcmatch import glob
 
     root = Path(os.fsdecode(git(cwd, "rev-parse", "--show-toplevel")).strip()).resolve()
+    logical_cwd = Path(cwd)
+    physical_cwd = logical_cwd.resolve()
     relative = []
     covered = set()
     for target in targets:
         if target.startswith(("//", "\\\\")) or "://" in target:
             continue
-        path = Path(os.path.abspath(os.path.join(cwd, target)))
+        path = Path(os.path.abspath(logical_cwd / target))
+        if path.is_relative_to(logical_cwd):
+            path = physical_cwd / path.relative_to(logical_cwd)
+        elif not Path(target).is_absolute():
+            path = Path(os.path.abspath(physical_cwd / target))
         if path.is_relative_to(root):
             relative.append(path.relative_to(root).as_posix())
     parts = []
