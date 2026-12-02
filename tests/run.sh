@@ -13,6 +13,13 @@ check() {  # check <name> <expected> <actual>
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+echo "# local project wiki"
+if python -c 'import sys; sys.exit(sys.version_info < (3, 8))' 2>/dev/null; then
+  wiki_python=python
+else
+  wiki_python=python3
+fi
+"$wiki_python" "$skills/../tests/wiki.py" || fails=$((fails + 1))
 # Isolate from the user's git config (signing, hooks, default branch)
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$tmp/gitconfig"
 printf '[user]\n\tname = t\n\temail = t@t\n[init]\n\tdefaultBranch = main\n' > "$GIT_CONFIG_GLOBAL"

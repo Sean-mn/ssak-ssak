@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""Local project wiki. Run wiki --help for usage. Requires Python 3.8+ with sqlite3.
+
+Lookup prints a UTF-8 JSON array. Continuations and errors go to stderr.
+Exit 2 indicates invalid input, an ambiguous name, or a storage error.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import sqlite3
+import sys
+import unicodedata
+
+PAGE_ROWS = 6
+PAGE_CHARS = 2400
+APP_ID = 0x5357414B
+ACTIONS = ("change", "decision", "overview")
+SCHEMA = (
+    "CREATE TABLE name(term TEXT, subject TEXT, PRIMARY KEY(term, subject)) WITHOUT ROWID",
+    "CREATE TABLE fact(id INTEGER PRIMARY KEY AUTOINCREMENT, fact_key TEXT UNIQUE NOT NULL,"
+    " body TEXT NOT NULL, paths_json TEXT NOT NULL)",
+    "CREATE TABLE lookup_rule(subject TEXT, action TEXT, field TEXT, fact_id INTEGER NOT NULL"
+    " REFERENCES fact(id) ON DELETE CASCADE, PRIMARY KEY(subject, action, field, fact_id)) WITHOUT ROWID",
+    "CREATE INDEX by_subject_action ON lookup_rule(subject, action, fact_id)",
+    "CREATE INDEX by_fact ON lookup_rule(fact_id)",
+)
+
+
+def dump(value):
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
+
+def clean(value):
+    value = value.strip()
+    if not value or not value.isprintable():
+        raise ValueError("expected nonempty single-line text")
+    return value
+
+
+def term(value):
+    return unicodedata.normalize("NFC", " ".join(clean(value).casefold().split()))
+
+
+def subject_id(value):
+    subject = term(value)
+    kind, sep, name = subject.partition(":")
+    parts = name.split("/")
+    if (not sep or kind not in ("project", "event") or ":" in name
+            or len(parts) != (2 if kind == "event" else 1)
+            or any(p in ("", ".", "..") or "\\" in p for p in parts)):
+        raise ValueError("use project:<name> or event:<project>/<name>")
+    return subject
+
+
+def evidence(value):
+    path = clean(value)
+    parts = path.split("/")
+    if (len(parts) < 2 or any(p in ("", ".", "..") for p in parts)
+            or "\\" in path or ":" in path):
+        raise ValueError("expected project/repo-relative-path: " + path)
+    return path
+
+
+def db_path():
+    override = os.environ.get("SSAK_WIKI_DB")
+    if override:
+        path = Path(override).expanduser()
+        if not path.is_absolute():
+            raise ValueError("SSAK_WIKI_DB must be an absolute file path")
+        return path
+    if os.name == "nt":
+        root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local")
+    else:
+        root = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    if not root.is_absolute():
+        raise ValueError("wiki data directory must be absolute")
+    return root / "ssak-ssak" / "wiki.sqlite"
+
+
+def check_schema(db, create):
+    app_id = db.execute("PRAGMA application_id").fetchone()[0]
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    if app_id == APP_ID and version == 1:
+        return
+    if create and app_id == version == 0 and not db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
+        for statement in SCHEMA:
+            db.execute(statement)
+        db.execute(f"PRAGMA application_id = {APP_ID}")
+        db.execute("PRAGMA user_version = 1")
+        return
+    raise ValueError("unrecognized wiki database or schema version")
+
+
+def register_name(db, subject, alias):
+    db.execute("INSERT OR IGNORE INTO name VALUES (?, ?)", (alias, subject))
+
+
+def short_name(subject):
+    return subject.split(":", 1)[1].split("/")[-1]
+
+
+def parse_fact(args):
+    key, body = clean(args.key), clean(args.fact)
+    paths = list(dict.fromkeys(evidence(p) for p in args.path))
+    if len(dump([{"fact": body, "paths": paths}])) > PAGE_CHARS:
+        raise ValueError("split this fact and its paths to fit one 2400-character page")
+    rules = set()
+    for subject, condition in args.when:
+        action, sep, field = condition.partition(":")
+        if action not in ACTIONS or (sep and (action != "change" or not field)):
+            raise ValueError("expected overview, decision, change, or change:<field>")
+        rules.add((subject_id(subject), action, clean(field) if sep else ""))
+    return key, body, paths, rules
+
+
+def save(db, key, body, paths, rules):
+    db.execute("INSERT INTO fact(fact_key, body, paths_json) VALUES (?, ?, ?)"
+               " ON CONFLICT(fact_key) DO UPDATE SET body=excluded.body, paths_json=excluded.paths_json",
+               (key, body, dump(paths)))
+    fact_id = db.execute("SELECT id FROM fact WHERE fact_key=?", (key,)).fetchone()[0]
+    db.execute("DELETE FROM lookup_rule WHERE fact_id=?", (fact_id,))
+    for subject, action, field in rules:
+        register_name(db, subject, short_name(subject))
+        db.execute("INSERT INTO lookup_rule VALUES (?, ?, ?, ?)", (subject, action, field, fact_id))
+
+
+def set_aliases(db, subject, names):
+    db.execute("DELETE FROM name WHERE subject=?", (subject,))
+    for name in names | {short_name(subject)}:
+        register_name(db, subject, name)
+
+
+def lookup(db, args):
+    query = term(args.name)
+    if ":" in query:
+        subject = subject_id(query)
+    else:
+        matches = [row[0] for row in db.execute(
+            "SELECT subject FROM name WHERE term=? AND EXISTS"
+            " (SELECT 1 FROM lookup_rule WHERE subject=name.subject) ORDER BY subject", (query,))]
+        if len(matches) > 1:
+            raise ValueError("choose a qualified name: " + ", ".join(matches))
+        if not matches:
+            return "[]", None
+        subject = matches[0]
+
+    predicate = "subject=? AND action=? AND fact_id>?"
+    params = [subject, args.on, args.after]
+    if args.field is not None:
+        predicate += " AND field IN ('', ?)"
+        params.append(clean(args.field))
+    ids = "SELECT DISTINCT fact_id FROM lookup_rule WHERE " + predicate
+    query = ("SELECT f.id, f.body, f.paths_json FROM (" + ids +
+             " ORDER BY fact_id LIMIT ?) hits JOIN fact f ON f.id=hits.fact_id ORDER BY f.id")
+    page = []
+    last_id = args.after
+    for fact_id, body, paths in db.execute(query, [*params, PAGE_ROWS + 1]):
+        row = {"fact": body, "paths": json.loads(paths)}
+        if len(page) == PAGE_ROWS or len(dump(page + [row])) > PAGE_CHARS:
+            if not page:
+                raise ValueError("stored fact exceeds the page budget")
+            params[2] = last_id
+            remaining = db.execute("SELECT COUNT(*) FROM (" + ids + ")", params).fetchone()[0]
+            return dump(page), {"next_after": last_id, "remaining": remaining}
+        page.append(row)
+        last_id = fact_id
+    return dump(page), None
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="wiki", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    read = commands.add_parser("lookup", help="read facts and evidence paths")
+    read.add_argument("name")
+    read.add_argument("--on", required=True, choices=ACTIONS)
+    read.add_argument("--field")
+    read.add_argument("--after", type=int, default=0)
+    put = commands.add_parser("put", help="replace one fact and its complete set of lookup rules")
+    put.add_argument("key")
+    put.add_argument("--fact", required=True)
+    put.add_argument("--path", action="append", required=True)
+    put.add_argument("--when", nargs=2, action="append", required=True, metavar=("SUBJECT", "CONDITION"))
+    aliases = commands.add_parser("aliases", help="replace all aliases of a qualified subject")
+    aliases.add_argument("subject")
+    aliases.add_argument("alias", nargs="*")
+    remove = commands.add_parser("remove", help="retire one stable fact key and its rules")
+    remove.add_argument("key")
+    args = parser.parse_args()
+    path = db_path()
+    reading = args.command == "lookup"
+    if args.command == "put":
+        fact = parse_fact(args)
+    elif args.command == "aliases":
+        subject = subject_id(args.subject)
+        names = {term(alias) for alias in args.alias}
+        if any(":" in name for name in names):
+            raise ValueError("aliases cannot contain a colon")
+    if reading:
+        if args.after < 0 or args.after > 2**63 - 1 or (args.field is not None and args.on != "change"):
+            raise ValueError("--after requires a nonnegative SQLite ID; --field requires --on change")
+    create = args.command in ("put", "aliases")
+    if not create and not path.exists():
+        if reading:
+            print("[]")
+        return
+    if create:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    mode = "ro" if reading else ("rwc" if create else "rw")
+    db = sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True, isolation_level=None)
+    try:
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("BEGIN" if reading else "BEGIN IMMEDIATE")
+        check_schema(db, create)
+        if reading:
+            result, cursor = lookup(db, args)
+        elif args.command == "put":
+            save(db, *fact)
+        elif args.command == "aliases":
+            set_aliases(db, subject, names)
+        else:
+            db.execute("DELETE FROM fact WHERE fact_key=?", (clean(args.key),))
+        db.commit()
+    finally:
+        db.close()
+    if reading:
+        print(result)
+        if cursor:
+            print(dump(cursor), file=sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+    try:
+        main()
+    except (OSError, sqlite3.Error, ValueError) as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(2)

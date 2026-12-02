@@ -1,0 +1,10 @@
+schema_version: "1.1"
+name: wiki
+execution:
+  prompt: "프로젝트 위키에서 주문생성 별칭을 조회해서 등록된 사실과 근거 경로를 보여줘."
+  allowed_tools: [Read, Glob, Grep, Skill]
+graders:
+  - name: fires
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:[\w-]+:)?ssak-wiki"'

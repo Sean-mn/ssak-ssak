@@ -8,7 +8,8 @@ this first; follow links only when the task needs them.
 A plugin for Claude Code, Codex and Antigravity (agy): skills and subagents for GitHub work. That covers
 issue work in parallel worktrees, PR review, answering review comments, CI failure
 triage, open source contributions, Herdr panes and cleanup. There is no app here. The product is the
-Markdown instructions in `skills/` and `agents/` and the bash scripts beside them.
+Markdown instructions in `skills/` and `agents/`, their bash scripts and the optional
+Python/SQLite project wiki CLI.
 
 **An agent following these skills must never lose the user's work or write to GitHub in
 a way the user did not approve. When uncertain, stop and ask; never guess.**

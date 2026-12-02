@@ -32,6 +32,7 @@ Paths are relative to this skill's base directory.
 
 ## 2. Trace dependents
 
+- For a changed event with a configured project wiki, run `../ssak-wiki/scripts/wiki lookup <event> --on change` from the installed skill as described in `../ssak-wiki/references/usage.md`. Use `--field` for a single field and follow all pages for full impact. Treat paths as leads, report unverified external evidence or lookup failures as gaps, and continue the source trace.
 - Follow callers, importers, re-exports, consumers, tests and config or deployment references across the repo. Use `git grep -n -F -e "<name>" "<head-commit>" --` in diff mode and `git grep -n -F -e "<name>" --`, Grep and Read in target mode. Follow aliases, registered names and string-based lookups. Read each candidate in context and follow indirect consumers until the changed contract no longer reaches them.
 - Trace cache and projection invalidation, rolling deploy and rollback order, and producer/consumer contracts across services. Check old and new versions where they can coexist. Record consumers outside the repo or runtime wiring you cannot verify.
 - For three or more independent surfaces, optionally assign one per `ssak-scout` using the impact brief in its agent file. Apply the scout model rule. If agents are unavailable, trace the surfaces yourself. Verify returned evidence before using it.

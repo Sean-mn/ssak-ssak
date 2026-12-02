@@ -103,6 +103,13 @@ against a base with a three-dot diff. The default base uses existing refs throug
 Blast Radius Matrix with Certain, Likely and Unlikely dependents → with
 `--run-checks` or user approval, run read-only checks for Certain and Likely dependents.
 
+**ssak-wiki** stores local, base-branch facts in a shared SQLite file outside worktrees.
+An exact name index resolves projects, events and aliases. Indexed rules select fact IDs
+by subject, action and optional field before loading their text and evidence paths.
+Explicit maintenance replaces each fact and its rules atomically. For event changes,
+ssak-impact reads matching facts on demand and treats external paths as leads.
+See the [CLI and worked example](../skills/ssak-wiki/references/usage.md).
+
 **ssak-contrib**: `guidelines.sh` and `issue-status.sh` (read only) → pre-flight
 summary, user confirms → `setup-fork.sh` → implement, run scoped checks and commit →
 verifier with the repo's rules and approved Dev commands → PR draft, user confirms →
