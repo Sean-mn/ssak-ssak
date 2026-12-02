@@ -21,7 +21,7 @@ After the issue blocks, add one checklist per shared behavior when applicable:
 ### Shared completion criteria (#<issues>, final branch <branch>)
 - [ ] <observable outcome that depends on these issues working together>
 ```
-Then ask whether to go ahead, with every open question and the agent model question in the same call.
+Include any decisions the user needs to make with the plan.
 
 ## Scout brief (ssak-scout)
 ```
@@ -49,7 +49,7 @@ Work on issue #<num>.
 - read the issue: gh issue view <num> --comments
 - scout map (a starting point, check it yourself; omit the line if there is none):
 <full scout report>
-- Plan (approved by the user; follow it):
+- Plan:
 <the issue's plan block, with the user's changes>
 - User decisions (the user's answers to open questions; "go with your recommendation" if they said so; omit if none):
 <answers>
@@ -65,10 +65,10 @@ Work on coupled issues #<num>, #<num>... in this order. <why they are coupled, o
 Commit format: <the repo's commit format, e.g. fix(api): <summary> (#<num>)>
 Scout maps (a starting point, check them yourself; omit for issues without one):
 <full scout report per issue>
-Plan (approved by the user; follow it):
+Plan:
 <each issue's plan block, with the user's changes>
 Shared completion criteria (omit if none):
-<approved shared checklist, contributing issues and final branch>
+<shared checklist, contributing issues and final branch>
 User decisions (the user's answers to open questions; omit if none):
 <answers>
 For a stacked issue, first run git -C "<its worktree>" merge --ff-only <earlier branch> after the earlier issue is committed.
@@ -79,7 +79,7 @@ Do each issue only in its own worktree, commit it there, then answer with one re
 ```
 You are the ssak-worker. Read <absolute path of ../../agents/ssak-worker.md> and follow it as your instructions.
 <the Worker brief or Coupled worker brief above, filled in>
-Nobody can answer you during this run: when you need a decision, or a command is denied, stop and report BLOCKED with the question or the denied command.
+Nobody can answer you during this run: when you need a user decision, or a command is denied, stop and report BLOCKED with the question or the denied command.
 When done, write your report in that file's report format to <main repo>/.claude/worktrees/ssak-issue-<num>.report.md (one file per issue for a coupled group), then reply only "REPORTED". Write nothing else outside your worktree.
 ```
 
@@ -90,7 +90,7 @@ Verify issue #<num>.
 - branch: <branch>, base: <base>
 - expected head: <committed head SHA>
 - Shared completion criteria (only on the final branch after prerequisite checks):
-  <approved checklist and included prerequisite issue numbers and verified SHAs>
+  <shared checklist and included prerequisite issue numbers and verified SHAs>
 - preflight script: <absolute path to scripts/verify-preflight.sh>
 - repo verification context (from the shared base):
   - Test / build / lint: <full commands and scoped forms with sources>
@@ -101,7 +101,7 @@ Verify issue #<num>.
   - Previous PASS checklist items: <items with evidence>
   - Previous FAIL reasons: <reasons with evidence>
   - Rework commit range: <previous verifier head>..<expected head>
-- Plan (approved by the user; check the change follows it):
+- Plan (verify the outcomes and explicit constraints):
 <the issue's plan block, with the user's changes>
 - User decisions (the user's answers to open questions; omit if none):
 <answers>
@@ -114,7 +114,7 @@ Verify issue #<num>.
 Rework #<num> (attempt <k>/2).
 <instructions above>
 - Existing worktree: <absolute path>, branch: <branch>, base: <base>, starting HEAD: <SHA supplied for verification>
-- Approved plan and user decisions: <for this issue, including later decisions>
+- Current plan and user decisions: <for this issue, including later decisions>
 - FAIL findings: <each failure, its evidence, relevant path:line or symbol, and failing check if any>
 - Commit format: <repo format>
 Confirm the branch and HEAD before editing. Report BLOCKED if either differs. Fix the findings in this worktree, run the scoped checks, make a new commit and return your worker report.
@@ -151,7 +151,7 @@ Closes #<num>
 | #<num> | ✅ PASS / ❌ FAIL / ⛔ BLOCKED | <branch> | <the model that did the work, e.g. opus> | <0-2> | <one line> |
 
 ### Completion criteria
-<repeat the approved items under their issue or shared group, in order>
+<repeat the planned outcomes under their issue or shared group, in order>
 - [x] <outcome> — PASS · <branch and tested SHA> · <check and result>
 - [ ] <outcome> — FAIL or UNVERIFIED · <branch and SHA if known> · <failure evidence or reason>
 

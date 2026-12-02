@@ -77,8 +77,7 @@ agents and scripts it points at, and the tests that cover them.
 - Work with the user, not for them: when a request is ambiguous, an issue allows more
   than one reading, or a choice (scope, design, behavior) is the user's to make, ask
   with the options and a recommended one, as in [`references/asking-the-user.md`](references/asking-the-user.md), which every skill
-  shares. Decide alone only when the user has said to
-  go with the AI's recommendation.
+  shares. Agents may choose reversible implementation details within the user's scope and explicit constraints. User-owned decisions need an answer or explicit delegation.
 
 ### Git
 
