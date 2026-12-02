@@ -15,4 +15,4 @@ Shared by every skill. Work with the user, not for them: do not settle an open q
 4. Wait for the answer. Keep going only with the parts that have nothing open.
 
 ## When to decide alone
-Only when the user said so: "go with your recommendation", "you decide". That covers the questions they said it for. Pick the recommended option and say in the report which choices you made.
+For reversible implementation choices within a requested outcome, follow the skill's workflow and the user's explicit constraints. For a user-owned decision, proceed only when the user delegated it: "go with your recommendation", "you decide". That covers the questions they said it for. Pick the recommended option and say in the report which choices you made.
