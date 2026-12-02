@@ -118,7 +118,7 @@ verifier with the repo's rules and approved Dev commands → PR draft, user conf
 test, build and lint commands, declared support floors, and existing test kinds and
 folders once and passes them to the verifier. The verifier uses `verify-preflight.sh`
 to confirm the committed head, refuse tracked worktree changes, check for conflicts with the latest base, summarize the
-diff, flag added debug leftovers and list root support-floor files. The verifier runs
+diff, flag added debug leftovers and list root support-floor files. The verifier checks that test assertions cover the changed behavior and credits existing regression tests. It runs
 the applicable full checks on the committed branch. It skips the full test suite,
 build and dependency installation for non-runtime changes.
 On rework, a fresh verifier uses the previous PASS evidence, FAIL reasons and rework
