@@ -8,13 +8,10 @@ HUNKS_JQ='.[] | .filename as $f | (.patch // "") |
   [scan("@@ -[0-9,]+ [+]([0-9]+)(,([0-9]+))? @@")][] | (.[0] | tonumber) as $s |
   [$f, $s, $s + ((.[2] // "1") | tonumber) - 1] | @tsv'
 
-# Over the prior-review.sh query result: my last submitted review, then one line per review thread I started.
-PRIOR_JQ='
-def oneline(n): gsub("[[:space:]]+"; " ") | .[:n];
-.data | .viewer.login as $me | .repository.pullRequest as $p |
-[$p.reviews.nodes[] | select(.author.login == $me and .state != "PENDING")] as $r |
-[$p.reviewThreads.nodes[] | select(.comments.nodes[0].author.login == $me)] as $t |
-if ($r | length) == 0 and ($t | length) == 0 then "none" else
-  ($r[-1] | select(.) | "reviewed \(.commit.oid // "unknown") \(.url)"),
-  ($t[] | "comment \(if .isResolved then "resolved" else "open" end) \(if .isOutdated then "outdated" else "current" end) \(.path):\(.line // .originalLine // 0) \(.comments.nodes[0].url) | \(.comments.nodes[0].body | oneline(200))")
-end'
+# Filters for two independently paginated GraphQL connections.
+REVIEWS_JQ='.data | .viewer.login as $me | .repository.pullRequest.reviews.nodes[] |
+  select(.author.login == $me and .state != "PENDING") |
+  "reviewed \(.commit.oid // "unknown") \(.url)"'
+REVIEW_THREADS_JQ='.data | .viewer.login as $me | .repository.pullRequest.reviewThreads.nodes[] |
+  select(.comments.nodes[0].author.login == $me) |
+  "comment \(if .isResolved then "resolved" else "open" end) \(if .isOutdated then "outdated" else "current" end) \(.path):\(.line // .originalLine // 0) \(.comments.nodes[0].url) | \(.comments.nodes[0].body | gsub("[[:space:]]+"; " ") | .[:200])"'

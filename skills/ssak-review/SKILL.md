@@ -11,7 +11,7 @@ Arguments: `$ARGUMENTS`
 
 Paths below are relative to this skill's base directory (shown when the skill loads).
 - `scripts/pr-worktree.sh <pr#>`: checks out the PR head in a detached worktree and prints `<head sha> <worktree path>`, then `fork <yes|no> <author>`. `fork yes` means the head is in someone else's fork.
-- `scripts/prior-review.sh <pr#>`: prints what you already posted on the PR, read only: `none`, or `reviewed <sha> <review url>` for your last review and one `comment <open|resolved> <current|outdated> <path>:<line> <comment url> | <start of the comment>` line per review thread you started.
+- `scripts/prior-review.sh <pr#>`: prints what you already posted on the PR, read only: `none`, or `reviewed <sha> <review url>` for your last submitted review across all pages and one `comment <open|resolved> <current|outdated> <path>:<line> <comment url> | <start of the comment>` line per review thread you started.
 - `scripts/post-review.sh <pr#> <payload.json>...`: posts one review per payload, in order, the only way this skill writes to GitHub. Checks every payload before posting any, and refuses (exit 2) a non-`COMMENT` event, a `commit_id` that is not the PR head, a payload with more than one comment, a comment not on side `RIGHT` of a line in the PR diff, or a head you already reviewed. Exit 3 means GitHub rejected one; the ones before it stay posted.
 - `../ssak-clean-up/scripts/cleanup.sh remove review-<pr>...`: removes review worktrees.
 - `references/review-checklist.md`: gathering, review scope, effort, skip rules and earlier comments for one PR.
