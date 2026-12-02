@@ -11,7 +11,7 @@ PR.
 3. Preview the notes: `bash .github/release-notes.sh vX.Y.Z`. They list commits since
    the previous `v*` tag, grouped into Features (`feat`), Fixes (`fix`) and Other.
 4. Open the PR titled `release vX.Y.Z: <highlights>`, all lowercase, e.g.
-   `release v0.11.0: ssak-herdr, scout agent for issue grouping`. `pr-title.sh`
+   `release v0.11.0: scout agent for issue grouping`. `pr-title.sh`
    rejects a title whose version does not match the manifests, or a release PR that
    does not bump it.
 5. Squash merge. `release.yml` sees a version on `main` that has no release yet, tags
