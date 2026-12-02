@@ -29,5 +29,7 @@ INLINE COMMENTS: <only when the brief asks for them; otherwise "none">
  [{"severity": "High", "path": "src/a.ts", "line": 12, "on_diff": true, "body": "..."}]
  "on_diff": false when the line is not in the PR diff, so the finding goes in the review body>
 
+REVIEW SCOPE: <captured base branch, base OID and head OID>
+
 SECURITY HANDOFF: <selected diff path and scope, plus high-risk paths and categories if known, or none>
 ```

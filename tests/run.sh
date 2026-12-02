@@ -490,6 +490,18 @@ check "one bad payload stops them all" "2" "$(pr7 "$p" "$p2")"
 check "refuses no payload" "2" "$(pr7)"
 check "refuses a second review of the head" "2" "$(STUB_REVIEWS=https://x pr7 "$pb")"
 
+echo "# review-scope.sh"
+scope_script="$skills/ssak-review/scripts/review-scope.sh"
+scope_head=$(git -C "$preflight_tree" rev-parse HEAD)
+scope_base=$(git -C "$preflight_tree" rev-parse feat/stacked-base)
+scope() { (cd "$preflight_tree" && bash "$scope_script" "$1" 7 "$scope_head" "$2" "$3" "$scope_head" "$4"); }
+check "legacy reviews use full scope" "full missing review record or changed base" "$(scope select main "$scope_base" url1)"
+check "records completed review" "recorded" "$(scope record main "$scope_base" url1)"
+check "same base permits incremental review" "incremental $scope_head" "$(scope select main "$scope_base" url1)"
+check "retarget with unchanged HEAD uses full scope" "full missing review record or changed base" "$(scope select next "$scope_base" url1)"
+check "new merge base uses full scope" "full missing review record or changed base" "$(scope select main "$scope_head" url1)"
+check "different posted review uses full scope" "full missing review record or changed base" "$(scope select main "$scope_base" url2)"
+
 echo "# prior-review.sh"
 prior="$skills/ssak-review/scripts/prior-review.sh"
 bash "$prior" abc >/dev/null 2>&1
