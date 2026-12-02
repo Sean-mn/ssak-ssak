@@ -38,8 +38,8 @@ jobs:
 
       - name: Shell scripts
         run: |
-          for f in skills/*/scripts/*.sh tests/*.sh .github/*.sh; do bash -n "$f"; done
-          shellcheck -S warning -x skills/*/scripts/*.sh tests/*.sh .github/*.sh
+          for f in context/*.sh skills/*/scripts/*.sh tests/*.sh .github/*.sh; do bash -n "$f"; done
+          shellcheck -S warning -x context/*.sh skills/*/scripts/*.sh tests/*.sh .github/*.sh
 
   # Bugs so far were OS-specific: Git Bash on Windows mangles backslashes, macOS ships bash 3.2
   test:

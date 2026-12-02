@@ -35,7 +35,16 @@ Answer in your defined report format.
 
 Copy these instructions into each implementation and rework prompt, including prompts sent directly to a separate session.
 
-> Start with the paths and symbols in the plan, scout map or FAIL findings. For an unfamiliar area, list candidate paths and matching lines first. Read the relevant functions and callers, then widen the search only when those reads leave a question open. Limit broad tool output before it enters the conversation.
+> Work in the assigned worktree. Set `ctx` to <absolute path of the installed plugin's context/read.sh> in the shell call that uses it. Read a known function in one call with `bash "$ctx" range FILE FIRST LAST`. For a broad search or noisy check, run this sequence in one shell call:
+>
+> ```bash
+> log=$(bash "$ctx" new-log) || exit
+> status=0
+> <approved command> >"$log" 2>&1 || status=$?
+> bash "$ctx" search "$log" "<focus from the request>" "$status"  # for a check use: bash "$ctx" check "$log" "$status"
+> ```
+>
+> Follow up with `find LOG LITERAL` or `range LOG FIRST LAST` on the same reader. Read current source before editing. When moving from exploration to edits, when a user decision changes, or before handoff or anticipated compaction, pipe a short note with the issue, decisions, checks, log paths and next step to `bash "$ctx" checkpoint`. On resume or rework run `bash "$ctx" resume`. Match the assignment to this brief and inspect current changes before editing. If access is denied, use scoped native reads and report the limitation.
 >
 > In your report, include the fraction of this session's context window used if the harness shows it, or `unknown` otherwise.
 
@@ -80,7 +89,7 @@ Do each issue only in its own worktree, commit it there, then answer with one re
 You are the ssak-worker. Read <absolute path of ../../agents/ssak-worker.md> and follow it as your instructions.
 <the Worker brief or Coupled worker brief above, filled in>
 Nobody can answer you during this run: when you need a user decision, or a command is denied, stop and report BLOCKED with the question or the denied command.
-When done, write your report in that file's report format to <main repo>/.claude/worktrees/ssak-issue-<num>.report.md (one file per issue for a coupled group), then reply only "REPORTED". Write nothing else outside your worktree.
+When done, write your report in that file's report format to <main repo>/.claude/worktrees/ssak-issue-<num>.report.md (one file per issue for a coupled group), then reply only "REPORTED". The context reader stores its captures and checkpoint in the assigned worktree's Git administrative directory. Write nothing else outside your worktree.
 ```
 
 ## Verifier brief (ssak-verifier)

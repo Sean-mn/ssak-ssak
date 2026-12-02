@@ -45,6 +45,9 @@ git remote set-head origin -a >/dev/null
 root=$(git rev-parse --show-toplevel)
 wt="$root/.claude/worktrees"
 
+echo "# shared context reader"
+bash "$skills/../tests/context.sh" || fails=$((fails + 1))
+
 echo "# base-branch.sh"
 check "default branch" "origin/main" "$(bash "$skills/ssak-issue/scripts/base-branch.sh")"
 

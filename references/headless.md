@@ -17,10 +17,10 @@ A `claude -p` session cannot ask for approval, so each worker follows this sessi
 ## Starting a worker
 Run one background shell command per worker (Bash with `run_in_background`), all in the same response:
 ```
-cd "<worktree path>" && claude -p "Read <brief path> and follow it." --model <model> --effort <effort> [--permission-mode <mode>] [--settings "<main repo>/.claude/settings.local.json"] --add-dir "<main repo>/.claude/worktrees" --add-dir "<plugin root>/agents" -n issue-<num> --output-format json > "<main repo>/.claude/worktrees/ssak-issue-<num>.out.json"
+cd "<worktree path>" && claude -p "Read <brief path> and follow it." --model <model> --effort <effort> [--permission-mode <mode>] [--settings "<main repo>/.claude/settings.local.json"] --add-dir "<main repo>/.claude/worktrees" --add-dir "<plugin root>/agents" --add-dir "<plugin root>/context" -n issue-<num> --output-format json > "<main repo>/.claude/worktrees/ssak-issue-<num>.out.json"
 ```
 - Always pass `--model`, so the worker does not fall back to the user's default.
-- Always pass both `--add-dir`: the brief, report and rework files and `ssak-worker.md` sit outside the worktree, and reads outside it are denied otherwise. `<plugin root>` is this skill's base directory up two levels.
+- Include all three `--add-dir` paths at launch and resume so the worker can read its handoff files, agent instructions and installed context reader. `<plugin root>` is this skill's base directory up two levels.
 - The output file is one JSON object; `.session_id` is needed to resume, `.result` is the worker's last reply.
 
 ## Waiting
@@ -30,7 +30,7 @@ cd "<worktree path>" && claude -p "Read <brief path> and follow it." --model <mo
 ## Resuming
 To send a worker more (a rework request, the user's answer to its question), write the text to a file, then run in the background, from the same worktree and with the same flags as at the start:
 ```
-cd "<worktree path>" && claude -p "Read <path> and follow it." --resume <session_id> --model <model> --effort <effort> [--permission-mode <mode>] [--settings "<path>"] --add-dir "<main repo>/.claude/worktrees" --add-dir "<plugin root>/agents" --output-format json > "<main repo>/.claude/worktrees/ssak-issue-<num>.out.json"
+cd "<worktree path>" && claude -p "Read <path> and follow it." --resume <session_id> --model <model> --effort <effort> [--permission-mode <mode>] [--settings "<path>"] --add-dir "<main repo>/.claude/worktrees" --add-dir "<plugin root>/agents" --add-dir "<plugin root>/context" --output-format json > "<main repo>/.claude/worktrees/ssak-issue-<num>.out.json"
 ```
 Take `<session_id>` from the output file before the command overwrites it. If resuming fails during rework, follow the skill's fresh-worker steps with the current rework request. If resuming fails while answering a worker question, start a new worker with the original brief, the BLOCKED report and the user's answer.
 
