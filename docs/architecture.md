@@ -121,7 +121,8 @@ folders once and passes them to the verifier. The verifier uses `verify-prefligh
 to confirm the committed head, refuse tracked worktree changes, check for conflicts with the latest base, summarize the
 diff, flag added debug leftovers and list root support-floor files. The verifier runs
 the applicable full checks on the committed branch. It skips the full test suite,
-build and dependency installation for non-runtime changes.
+build and dependency installation for non-runtime changes. Each Docker verification uses its own
+Compose project and build tag, including concurrent attempts for the same issue.
 On rework, a fresh verifier uses the previous PASS evidence, FAIL reasons and rework
 range. It checks the fixes and the rework diff for regressions, runs affected checks,
 and reruns the full suite when the changed runtime logic requires it.
