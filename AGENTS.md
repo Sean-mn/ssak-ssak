@@ -42,7 +42,7 @@ agents and scripts it points at, and the tests that cover them.
    - `python .github/check.py` (needs PyYAML)
    - `claude plugin validate .` (CI runs it too)
    - `bash tests/run.sh`
-   - `shellcheck -S warning -x skills/*/scripts/*.sh tests/*.sh .github/*.sh` when a script changed
+   - `shellcheck -S warning -x context/*.sh skills/*/scripts/*.sh tests/*.sh .github/*.sh` when a script changed
 
    Fix root causes; never weaken a check or a test.
 6. **Commit** as `<type>: <what changed>`, type `feat`, `fix`, `docs`, `ci`, `test`,

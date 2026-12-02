@@ -71,7 +71,7 @@ opens a draft PR per PASS issue → final report. With one issue the main agent 
 work itself, with the same planning step, and still runs a verifier. With `--headless`, workers run as background `claude -p` sessions that
 follow the calling session's permissions. Verifiers stay subagents either way. The
 worker (or the main agent with one issue) runs checks scoped to the files or modules it touched.
-Implementation workers start with matching paths and lines, then inspect relevant functions and callers.
+The shared [context reader](../context/README.md) reads current source ranges and selects evidence from captured searches or checks before output enters the conversation. A worktree-local checkpoint carries decisions, outstanding work and log references across compaction and worker replacement. Both subagents and headless sessions receive the same reader path.
 For rework, a worker at or above half its context window, or with unknown usage, hands the issue
 to a fresh session in the same worktree. The handoff carries the starting commit, approved
 decisions and verifier findings. The plan lists observable completion criteria.

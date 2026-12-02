@@ -10,6 +10,7 @@ argument-hint: "<issue#> [issue#...] [--pr] [--headless [model] [effort]] | --fi
 Arguments: `$ARGUMENTS`
 
 Paths below are relative to this skill's base directory (shown when the skill loads).
+- `../../context/read.sh`: shared reader for source ranges, search matches, check results and worktree checkpoints. Resolve its absolute path from the installed skill directory and include it in every worker and rework brief, including separately launched sessions. Usage and capture examples are in `../../context/README.md`.
 - `../../agents/ssak-worker.md`: worker subagent instructions.
 - `../../agents/ssak-verifier.md`: verifier subagent instructions.
 - `../../agents/ssak-scout.md`: scout subagent instructions.
@@ -106,7 +107,7 @@ Before editing, show the user the plan.
    - With `--headless`, say in one line that the main agent handles a single issue directly.
 2. Pick the branch name (see "Branch names"), then run `bash <skill dir>/scripts/make-worktrees.sh <num>:<branch>`. The output is `base <ref>` and `issue <num> <branch> <worktree path>`. Only this script creates the worktree: never create one with a worktree tool given a `name` (e.g. `EnterWorktree`), which makes its own branch named after the worktree. To move the session into it, use such a tool only with the printed `path`.
 3. Work only inside that worktree: run every command as `cd "<worktree path>" && ...` and edit files by absolute path under it. Do not touch the main checkout. A fresh worktree may lack dependencies; install them from the lockfile if needed.
-4. Read the code the issue touches, collect the repo context as in "Verification context", then follow "Plan".
+4. Use the shared context reader for the source ranges, broad searches and noisy checks described in the worker brief. Read the code the issue touches, collect the repo context as in "Verification context", then follow "Plan".
 5. Implement as usual, adding no extra code as in `../../references/lean-change.md`. Use an existing test if it catches the regression. When adding coverage, use the kinds the project already has (framework, folders, unit vs integration vs e2e), unless the issue asks for another kind. Run only the checks for what you touched (lint on the changed files, tests of the changed module, and the build if the change can break it), and make them pass. Do not run the project's full test, build or lint commands; the verifier runs them once on the committed branch.
 6. Commit in the repo's format (see "Commit format").
 7. Launch `ssak-verifier` (`../../agents/ssak-verifier.md`) with the "Verifier brief", giving your own summary and scoped check results as the worker report. On `FAIL`, fix the reasons with new commits (no amend) and launch a fresh verifier with the delta context from "Verification context". At most 2 reworks; if the third verification still fails, the issue ends as FAIL.
