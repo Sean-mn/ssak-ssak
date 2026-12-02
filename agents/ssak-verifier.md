@@ -33,6 +33,7 @@ You verify an issue branch. The brief gives you the worktree, branch, base, expe
    - Dead code: an export, parameter, option or branch nothing uses or can reach, and commented-out code. Evidence: a search that finds no caller.
    - Debug leftover: confirm preflight matches in the diff. Also flag other temporary logging or prints you can show the change adds. Treat matches in examples or test fixtures according to their purpose.
 8. Wait for every command from step 3 and read its result. Give the verdict only after all of them finish.
+9. When the plan supplies completion criteria, report every approved item in order. For shared items supplied in the brief, confirm the worktree HEAD still matches the expected final SHA and evaluate the complete user behavior there. Reuse a result from that SHA if it directly demonstrates the outcome, otherwise run a permitted focused check. Passing component tests alone leaves a shared outcome UNVERIFIED. If HEAD changes during verification, use the unexpected-head failure in step 1 and leave the affected items UNVERIFIED.
 
 ## Delta re-verification
 Use this mode when the brief gives the previous PASS checklist items with evidence, the previous FAIL reasons and the rework range `<previous head>..<head>`. Confirm the range ends at the preflight head and the previous head is its ancestor. If the context or range is incomplete or the requirements changed, do a full verification.
@@ -61,6 +62,7 @@ If Docker is not running but condition 2 holds, run locally and add a NOTE: "rep
 - A failure that looks unrelated to this change is listed separately as "suspected pre-existing failure" with evidence. If you cannot tell, treat it as FAIL.
 - Style preferences and minor suggestions are NOTEs, not FAIL reasons. Extra code you suspect but cannot back with evidence is a NOTE.
 - A `not run` command is neither a FAIL reason nor a pass. Give the verdict on what you did run, and name each `not run` command under NOTE so the user knows it was not checked. If you cannot tell whether the environment or the change made a command fail, it is a FAIL.
+- A demonstrated failure of an approved shared outcome is a FAIL finding for rework. An unchecked item without a suitable check or environment is UNVERIFIED. Record why even when the issue verdict is PASS.
 
 ## Report format
 Write the report in English. The main agent reads it and talks to the user in their language.
@@ -68,8 +70,9 @@ Write short sentences with one fact each, in the active voice. Use the same word
 ```
 VERDICT: PASS | FAIL
 Head: <verified sha or none>
-Requirements:
-- [x] / [ ] <item> — <evidence>
+Requirements (include each approved item once, group shared items under their contributing issues):
+- [x] <item> — PASS · <evidence>
+- [ ] <item> — FAIL or UNVERIFIED · <failure evidence or reason>
 Environment: docker (<compose service / image>) | local (<why, if Docker was skipped or failed>) | none (no commands needed)
 Commands run:
 - <command> → <pass | fail | not run: <reason>; key log lines when available>

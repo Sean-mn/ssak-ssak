@@ -93,10 +93,10 @@ If the user said to go with your recommendation, decide as that file says, and s
 
 ## Plan
 Before any code changes, tell the user what you will do and how, and wait for a yes:
-1. Fill the "Plan" from `references/templates.md`, one block per issue: what the issue asks, which files or functions change (from the code you read or the scout map), the approach, and the checks you will run.
+1. Fill the "Plan" from `references/templates.md` with the files, approach, planned checks and an unchecked completion checklist for each issue. Write one observable outcome per item. When dependent issues deliver a shared behavior, list its items once, with the contributing issues and the final branch where the behavior can be checked. Sharing files alone does not establish a shared outcome.
 2. Ask once, as in `../../references/asking-the-user.md`: whether to go ahead, together with every open question from "Asking the user" and the agent model question. The user may change a plan, ask for another approach or drop an issue.
 3. Start no work without a yes. If the user said to go with your recommendation, show the plan and go ahead without waiting.
-4. With two or more issues, put the approved plan, with the user's changes, in each worker brief under "Plan". For an issue the user drops, remove its worktree with `bash <skill dir>/../ssak-clean-up/scripts/cleanup.sh remove --keep-branch issue-<num>` and name it in the report.
+4. If the user drops an issue, update the affected shared items and final branch in the plan before approval. With two or more issues, put the approved plan, with the user's changes, in each worker brief under "Plan". For an issue the user drops, remove its worktree with `bash <skill dir>/../ssak-clean-up/scripts/cleanup.sh remove --keep-branch issue-<num>` and name it in the report.
 5. If the work needs more than the plan says, or another approach, stop and ask before going on. A worker reports `BLOCKED` instead.
 
 ## Verification context
@@ -128,7 +128,7 @@ Copy this checklist into your reply and tick it as you go:
 - [ ] 4. Launch one worker per group (subagent or headless session)
 - [ ] 5. Verify each DONE issue with a fresh verifier
 - [ ] 6. Rework each FAIL, at most 2 per issue; back to 5 after each
-- [ ] 7. Check overlaps, remove worktrees with cleanup.sh --keep-branch
+- [ ] 7. Release each eligible worktree as steps 4–6 progress, then check overlaps across retained branches
 - [ ] 8. With --pr: PR drafts, wait for yes, open-pr.sh
 - [ ] 9. Final report
 ```
@@ -138,25 +138,32 @@ Copy this checklist into your reply and tick it as you go:
 3. Group coupled issues, using the dependencies and the scout maps: one depends on another (see "Dependencies"), needs another's change, or they would change the same files or functions. Separate workers on coupled issues design the same code twice and conflict on merge. Every other issue is a group of its own. With `--headless` and no effort given, pick each group's effort (see "Agent model and worker effort"). Then show the plan with the coupled groups, the agent model (and each group's effort, with `--headless`), and wait for the yes (see "Plan").
 4. Collect the repo context as in "Verification context". Launch one `ssak-worker` subagent (`../../agents/ssak-worker.md`) per group, all in parallel. A single issue gets the "Worker brief" from `references/templates.md`; a coupled group gets the "Coupled worker brief", and that worker does its issues in order: each issue after the ones it depends on, otherwise by issue number. Include each issue's scout map when there is one. The script already created the worktrees, so do not use the subagent tool's workspace isolation option. With `--headless`, follow "Headless workers".
    - When a later issue needs an earlier one's change, its branch is stacked on the earlier branch, and from here on its `<base>` is the earlier branch.
-5. Handle each issue independently; never wait on another issue. A coupled worker reports once per issue.
+5. Handle reports as they arrive. Apply "Worktree cleanup" as issues progress through verification and rework. Independent issues can finish while a stack is still in progress. A coupled worker reports once per issue.
    - If the worker reports `BLOCKED`, that issue ends there without verification.
-   - If the worker reports `DONE`, launch `ssak-verifier` (`../../agents/ssak-verifier.md`) with the "Verifier brief" and cached repo context.
-6. If verification returns `FAIL`, request a rework.
+   - For each `DONE` report, send a fresh `ssak-verifier` the "Verifier brief" and cached repo context. Prepare shared items as described below before dispatch.
+   - On the final branch for a shared checklist, wait for the prerequisites' final verdicts before verifying the combined behavior. From the main checkout, run `git merge-base --is-ancestor <verified prerequisite SHA> <expected final SHA>` for each prerequisite. Only send the shared items for execution when the prerequisites for those items passed and their ancestry checks succeeded. Otherwise record each affected item as unchecked, UNVERIFIED, with the missing issue/SHA or Git error. Still verify the final issue's own work. Handle a BLOCKED final issue the same way for its shared items.
+   - After rework, confirm ancestry and verify shared outcomes at the new head. If there is no verified final head, report outstanding items as UNVERIFIED with the reason.
+6. If verification returns `FAIL`, request a rework within the issue’s approved scope. If a shared failure needs a different issue or a change of plan, record the failure and ask the user as in "Asking the user".
    - Use the worker's current context usage from the harness or its latest report. Reuse a reachable worker below half its context window. At half or more, or if the usage or worker is unavailable, start a fresh worker on the same model and effort in the existing issue worktree, with no inherited conversation. Give it the worker instructions and the self-contained "Rework request" from `references/templates.md`. Use that request for a resumed worker too.
    - Hand off only the failed issue. Keep any other assignments with their coupled worker. Start the replacement after the previous worker has finished writing in this issue's worktree.
    - After the rework, launch a fresh verifier with the delta context from "Verification context".
    - At most 2 reworks per issue. If the third verification still fails, the issue ends as FAIL.
 7. When every issue is finished:
    1. Compare changed files across the issue branches with `git diff --name-only <base>...<branch>` to find overlaps.
-   2. Remove the worktrees but keep the branches, which hold the work: `bash <skill dir>/../ssak-clean-up/scripts/cleanup.sh remove --keep-branch issue-<num>...`. Never pass `--force`; a worktree it skips (uncommitted changes) stays and goes in the report.
-   3. With `--pr`, open the PRs (see "Open PRs").
-   4. Report using the "Final report" format in `references/templates.md`. If a verifier FAIL reason was not covered by the issue, the brief or the repo's rules, propose one new rule for it at the end and add it only after the user approves.
+   2. With `--pr`, open the PRs (see "Open PRs").
+   3. Report using the "Final report" format in `references/templates.md`. If a verifier FAIL reason was not covered by the issue, the brief or the repo's rules, propose one new rule for it at the end and add it only after the user approves.
+
+## Worktree cleanup
+During a multi-issue run, recheck eligibility when a verdict arrives, a dependent branch advances, or a worker exits. From the main checkout use `bash <skill dir>/../ssak-clean-up/scripts/cleanup.sh remove --keep-branch issue-<num>` for each eligible worktree. Save the result for the final report.
+- Release an independent worktree as soon as its verification and any rework finish. Keep a worktree while a worker or verifier still uses it or a rework needs it. For a headless group this includes the session’s working directory until its process exits.
+- For a prerequisite, also require a PASS and confirm its final verified SHA is an ancestor of **each direct dependent's current branch tip**, using the ancestry command in step 5. Keep it and report why if a dependent does not contain that commit or the check errors.
+- For a final branch with shared items, record the checklist results and finish any rework before cleanup. Apply all applicable rules if a branch serves both roles. Keep a worktree needed to resume a BLOCKED issue. Read the script output. A skip can exit zero. Record the retained path and reason for a skip or failure. Never force removal.
 
 ## Open PRs (`--pr`)
 Only PASS issues get a PR; name the FAIL and BLOCKED ones that got none.
 1. Title: the repo's PR title format (CONTRIBUTING.md, a PR title check in `.github/workflows/`), otherwise the "Commit format". Body: the repo's PR template (`.github/PULL_REQUEST_TEMPLATE.md` or similar) filled in, otherwise the "PR body" in `references/templates.md`. Include `Closes #<num>`. Write it to `.claude/worktrees/ssak-issue-<num>.pr.md`.
 2. Base: the base ref without its remote (`origin/main` → `main`). A stacked issue's base is the earlier issue's branch, so open the earlier PR first; if the earlier issue gets no PR, neither does the stacked one.
-3. Show every "PR draft" from `references/templates.md` at once and ask whether to push and open them. Open nothing without a yes; the user may drop some or ask for changes.
+3. Include the applicable completion checklists in each PR body's testing section. Show every "PR draft" from `references/templates.md` at once and ask whether to push and open them. Open nothing without a yes; the user may drop some or ask for changes.
 4. For each approved one, from the main checkout: `bash <skill dir>/../ssak-contrib/scripts/open-pr.sh "$(git rev-parse --show-toplevel)" origin <branch> <owner/repo> <base> "<title>" <body file>`, with `<owner/repo>` from `gh repo view --json nameWithOwner -q .nameWithOwner`. If it refuses (exit 2), report why and do not push another way.
 5. Delete the body files. Put each PR URL in the report.
 
@@ -165,7 +172,7 @@ Same steps as "Two or more issues", but each worker is a separate `claude -p` se
 - Step 3, plan: with the plan, say which permission mode the workers get (this session's, as in "Permissions" there), and when that mode can deny commands, that a worker may end `BLOCKED` on one.
 - Step 4, launch: for each group, write the "Headless worker brief" from `references/templates.md` to `.claude/worktrees/ssak-issue-<num>.brief.md`, then start it as in "Starting a worker", all in parallel. Pass the model and effort given after `--headless` to every worker. For an omitted model, pass the full Claude model ID selected under "Agent model and worker effort". For an omitted effort, pass the group's pick from that section or the user's answer.
 - Step 5, waiting: wait as in "Waiting". The report is `.claude/worktrees/ssak-issue-<num>.report.md`; if it is missing, the worker stopped early: read `.result` and `.permission_denials` of its output file and treat the issue as `BLOCKED` with that reason. When it stopped on a question, ask the user as in "Asking the user" and send the answer as in "Resuming".
-- Step 6, rework: record the old report's context usage before deleting the report. Write the "Rework request" to `.claude/worktrees/ssak-issue-<num>.rework.md`. For a fresh worker under step 6, wrap the request in the Headless worker brief in place of the implementation task and use "Starting a worker" with that file and the same permission settings. Otherwise use "Resuming".
+- Step 6, rework: record the old report's context usage before deleting the report. Write the "Rework request" to `.claude/worktrees/ssak-issue-<num>.rework.md`. If the original session’s launch worktree has already been released, start a fresh worker in the issue’s retained worktree. For a fresh worker under step 6, wrap the request in the Headless worker brief in place of the implementation task and use "Starting a worker" with that file and the same permission settings. Otherwise use "Resuming".
 - Step 7: after the final report, delete every issue's brief, rework, report and output files as in "Handoff files" there.
 
 ## Rules

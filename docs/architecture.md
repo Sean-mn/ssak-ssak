@@ -67,7 +67,7 @@ The main agent does this read-only and suggests how to hand the spec to
 **ssak-issue**, two or more issues: check dependencies ("blocked by" links, "depends on
 #N") → scout each issue → group coupled and dependent issues → plan per issue,
 user confirms → one worker per group in parallel → a fresh verifier per issue → up to 2 reworks on FAIL →
-remove worktrees, keep branches → with `--pr`, PR drafts, user confirms → `open-pr.sh`
+release each eligible worktree, keep branches → with `--pr`, PR drafts, user confirms → `open-pr.sh`
 opens a draft PR per PASS issue → final report. With one issue the main agent does the
 work itself, after the same plan and yes, and still runs a verifier. With `--headless`, workers run as background `claude -p` sessions that
 follow the calling session's permissions. Verifiers stay subagents either way. The
@@ -75,7 +75,11 @@ worker (or the main agent with one issue) runs checks scoped to the files or mod
 Implementation workers start with matching paths and lines, then inspect relevant functions and callers.
 For rework, a worker at or above half its context window, or with unknown usage, hands the issue
 to a fresh session in the same worktree. The handoff carries the starting commit, approved
-decisions and verifier findings.
+decisions and verifier findings. The approved plan lists observable completion criteria.
+For shared behavior, the verifier checks the items on a final branch that contains all
+verified prerequisite commits. An independent worktree can be released after its own
+verification and rework. A prerequisite also waits until each direct dependent contains
+its verified commit. The final worktree stays through the shared checks and rework.
 
 **ssak-pr** runs on existing commits. It checks the checkout and base, validates
 the ancestry of each branch in a stack and gathers the changes and verification
