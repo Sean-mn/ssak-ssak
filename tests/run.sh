@@ -5,6 +5,11 @@
 set -uo pipefail
 
 skills="$(cd "$(dirname "$0")/.." && pwd)/skills"
+case "$(uname -s)" in
+  MINGW*|MSYS*|CYGWIN*) rules_python=python ;;
+  *) rules_python=python3 ;;
+esac
+"$rules_python" "$(dirname "$0")/project_rules.py" || exit 1
 fails=0
 check() {  # check <name> <expected> <actual>
   if [ "$2" = "$3" ]; then echo "ok   $1"; else
