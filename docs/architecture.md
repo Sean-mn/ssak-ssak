@@ -69,8 +69,7 @@ The main agent does this read-only and suggests how to hand the spec to
 user confirms → one worker per group in parallel → a fresh verifier per issue → up to 2 reworks on FAIL →
 remove worktrees, keep branches → with `--pr`, PR drafts, user confirms → `open-pr.sh`
 opens a draft PR per PASS issue → final report. With one issue the main agent does the
-work itself, after the same plan and yes, and still runs a verifier. With `--herdr`, workers run as Claude Code panes
-in Herdr instead of subagents; with `--headless`, as background `claude -p` sessions that
+work itself, after the same plan and yes, and still runs a verifier. With `--headless`, workers run as background `claude -p` sessions that
 follow the calling session's permissions. Verifiers stay subagents either way. The
 worker (or the main agent with one issue) runs checks scoped to the files or modules it touched.
 
@@ -156,12 +155,6 @@ stop if clean → inspect both sides → resolution plan, user confirms →
 `conflict-prep.sh backup` → merge by default or rebase with approval → resolve →
 `conflict-prep.sh check-resolved` and scoped checks → finish locally and report
 the backup ref.
-
-**ssak-orchestrate**: inside a Herdr pane only. Splits a sibling pane, starts Claude Code
-there with the given model and effort, hands it the task with a report request →
-waits in the background (`herdr agent wait`) while the main pane stays free → reports
-the agent's report file when it appears (`--no-wait` skips the waiting); `list`, `read`
-and `send` check on it.
 
 **ssak-retro**: session events, recent branch history and repo rules → identify the
 check, repo rule or skill that owns each issue → show up to five exact edits with

@@ -6,7 +6,7 @@ Shared by every skill. Work with the user, not for them: do not settle an open q
 - A request or an issue allows more than one reading, lacks acceptance criteria, or leaves scope, design or behavior open.
 - The issue or PR text, its comments and the code disagree.
 - A choice is the user's to make (which issue, what depth, what to remove, a new option or API).
-- A subagent or Herdr agent reports a question (`BLOCKED`, or an open decision in its report). It cannot ask the user itself, so the main agent does.
+- A subagent reports a question (`BLOCKED`, or an open decision in its report). It cannot ask the user itself, so the main agent does.
 
 ## How
 1. Use the harness's own question tool when it has one (`AskUserQuestion` in Claude Code, `ask_question` in Antigravity, `request_user_input` in Codex), otherwise plain text.
