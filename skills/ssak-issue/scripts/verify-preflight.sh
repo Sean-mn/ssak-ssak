@@ -4,7 +4,7 @@
 # Output: head <sha>; merge-conflict <none|conflict:<tab-separated paths>|skipped:<reason>>;
 # diff-stat files=<n> insertions=<n> deletions=<n>; debug-leftovers <path>:<line> <text> (or none);
 # support-floor-files <space-separated root paths|none>.
-# Exit 2: invalid input or unexpected HEAD.
+# Exit 2: invalid input, tracked worktree changes or unexpected HEAD.
 # Requires: bash, git, awk, paste. Git 2.38+ for the merge check.
 set -euo pipefail
 export LC_ALL=C
@@ -22,6 +22,10 @@ printf 'head %s\n' "$head"
 if [ "$#" -eq 3 ] && [ "$3" != "$head" ]; then
   refuse "HEAD mismatch: expected $3, found $head"
 fi
+
+dirty=$(in_tree status --porcelain=v1 --untracked-files=no --ignore-submodules=none) || refuse "cannot inspect worktree"
+[ -z "$dirty" ] || refuse "tracked changes in verification worktree:
+$dirty"
 
 # Resolve local branches (including stacked branches with a slash) before looking for a remote.
 canonical=$(in_tree rev-parse --symbolic-full-name --verify --end-of-options "$base" 2>/dev/null || true)

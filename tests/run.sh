@@ -197,6 +197,13 @@ printf '22\n' > "$preflight_tree/.nvmrc"
 git -C "$preflight_tree" add . && git -C "$preflight_tree" commit -qm change || exit 1
 printf 'untracked\n' > "$preflight_tree/pyproject.toml"
 printf 'local edit\n' >> "$preflight_tree/shared file.js"
+for state in unstaged staged; do
+  if [ "$state" = staged ]; then git -C "$preflight_tree" add -- 'shared file.js'; fi
+  dirty_out=$(bash "$preflight" "$preflight_tree" feat/stacked-base 2>&1)
+  check "preflight refuses $state changes" "2" "$?"
+  check "preflight identifies $state path" "shared file.js" "$(grep -o 'shared file.js' <<<"$dirty_out")"
+done
+git -C "$preflight_tree" restore --source=HEAD --staged --worktree -- 'shared file.js'
 printf '%s\n' 'console.log("existing");' 'const value = 2;' 'debugger;' > "$preflight_repo/shared file.js"
 git -C "$preflight_repo" commit -qam 'update base' &&
   git -C "$preflight_repo" push -q "$tmp/origin.git" HEAD:refs/heads/preflight-base 2>/dev/null || exit 1
