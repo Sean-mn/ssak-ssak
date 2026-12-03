@@ -5,43 +5,14 @@
 Claude Code, Codex, Antigravity용 개인 스킬 하네스: 이슈 작업, 초안 PR 생성, PR 리뷰, 오픈소스 기여, 정리.
 
 [![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FSean-mn%2Fssak-ssak%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=blue)](.claude-plugin/plugin.json)
-[![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#claude-code)
-[![Codex](https://img.shields.io/badge/Codex-plugin-412991)](#codex)
-[![Antigravity](https://img.shields.io/badge/Antigravity-plugin-4285F4)](#antigravity)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-D97757)](INSTALL.md#claude-code)
+[![Codex](https://img.shields.io/badge/Codex-plugin-412991)](INSTALL.md#codex)
+[![Antigravity](https://img.shields.io/badge/Antigravity-plugin-4285F4)](INSTALL.md#antigravity)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## 빠른 시작
+## 설치
 
-`git`, `bash`(Windows는 Git Bash), `gh auth login`으로 로그인한 [GitHub CLI](https://cli.github.com/)가 필요해요.
-
-Codex와 Antigravity에서도 기존 프로젝트의 `.claude/rules`를 사용할 수 있습니다. [설정과 지원 범위](docs/project-rules.md).
-
-### Claude Code
-
-```
-/plugin marketplace add Sean-mn/ssak-ssak
-/plugin install ssak-ssak@ssak-ssak
-```
-
-업데이트: `/plugin marketplace update ssak-ssak` 실행 후 `/plugin`에서 플러그인을 업데이트하고 재시작해요.
-
-### Codex
-
-```bash
-codex plugin marketplace add Sean-mn/ssak-ssak
-codex plugin add ssak-ssak@ssak-ssak
-```
-
-업데이트: `codex plugin marketplace upgrade`
-
-### Antigravity
-
-```bash
-git clone https://github.com/Sean-mn/ssak-ssak.git
-agy plugin install ./ssak-ssak
-```
-
-업데이트: `git pull` 후 `agy plugin install ./ssak-ssak`을 다시 실행하세요.
+에이전트별 설치 및 업데이트 방법은 [설치 가이드](INSTALL.md)를 참고하세요.
 
 ## 스킬
 

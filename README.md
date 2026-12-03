@@ -5,43 +5,14 @@ English | [한국어](README.ko.md)
 Personal skill harness for Claude Code, Codex and Antigravity: issue work, draft PRs, PR review, review replies, open source contributions and cleanup.
 
 [![version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FSean-mn%2Fssak-ssak%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=blue)](.claude-plugin/plugin.json)
-[![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#claude-code)
-[![Codex](https://img.shields.io/badge/Codex-plugin-412991)](#codex)
-[![Antigravity](https://img.shields.io/badge/Antigravity-plugin-4285F4)](#antigravity)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-D97757)](INSTALL.md#claude-code)
+[![Codex](https://img.shields.io/badge/Codex-plugin-412991)](INSTALL.md#codex)
+[![Antigravity](https://img.shields.io/badge/Antigravity-plugin-4285F4)](INSTALL.md#antigravity)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## Quick Start
+## Installation
 
-Requires `git`, `bash` (Git Bash on Windows) and the [GitHub CLI](https://cli.github.com/) signed in with `gh auth login`.
-
-Codex and Antigravity can reuse a project's existing `.claude/rules`. [Setup and supported paths](docs/project-rules.md).
-
-### Claude Code
-
-```
-/plugin marketplace add Sean-mn/ssak-ssak
-/plugin install ssak-ssak@ssak-ssak
-```
-
-Update with `/plugin marketplace update ssak-ssak`, then update the plugin from `/plugin` and restart.
-
-### Codex
-
-```bash
-codex plugin marketplace add Sean-mn/ssak-ssak
-codex plugin add ssak-ssak@ssak-ssak
-```
-
-Update with `codex plugin marketplace upgrade`.
-
-### Antigravity
-
-```bash
-git clone https://github.com/Sean-mn/ssak-ssak.git
-agy plugin install ./ssak-ssak
-```
-
-Update with `git pull`, then `agy plugin install ./ssak-ssak` again.
+Follow the [installation guide](INSTALL.md) for your agent.
 
 ## Skills
 
